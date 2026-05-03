@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.30;
+
+import {Test} from "forge-std/Test.sol";
+import {Rad, Ray, TypedMath, Wad} from "../src/TypedMath.sol";
+
+contract TypedMathUnsignedTest is Test {
+    function testWadMulWadReturnsWadWithMakerRounding() public pure {
+        Wad one = Wad.wrap(1e18);
+        Wad half = Wad.wrap(0.5e18);
+
+        Wad result = one * half;
+
+        assertEq(Wad.unwrap(result), 0.5e18, "wad mul result");
+    }
+
+    function testWadMulRoundsHalfUp() public pure {
+        Wad oneWei = Wad.wrap(1);
+        Wad half = Wad.wrap(0.5e18);
+
+        Wad result = oneWei * half;
+
+        assertEq(Wad.unwrap(result), 1, "wad mul half-up");
+    }
+
+    function testWadDivWadReturnsWadWithMakerRounding() public pure {
+        Wad oneWei = Wad.wrap(1);
+        Wad two = Wad.wrap(2e18);
+
+        Wad result = oneWei / two;
+
+        assertEq(Wad.unwrap(result), 1, "wad div half-up");
+    }
+
+    function testRayMulRayReturnsRayWithMakerRounding() public pure {
+        Ray oneWei = Ray.wrap(1);
+        Ray half = Ray.wrap(0.5e27);
+
+        Ray result = oneWei * half;
+
+        assertEq(Ray.unwrap(result), 1, "ray mul half-up");
+    }
+
+    function testRayDivRayReturnsRayWithMakerRounding() public pure {
+        Ray oneWei = Ray.wrap(1);
+        Ray two = Ray.wrap(2e27);
+
+        Ray result = oneWei / two;
+
+        assertEq(Ray.unwrap(result), 1, "ray div half-up");
+    }
+
+    function testWadMulRayReturnsRadByRawMultiplication() public pure {
+        Wad twoWad = Wad.wrap(2e18);
+        Ray threeRay = Ray.wrap(3e27);
+
+        Rad result = TypedMath.mul(twoWad, threeRay);
+
+        assertEq(Rad.unwrap(result), 6e45, "wad ray rad");
+    }
+
+    function testWadMulRayCanUseMethodStyle() public pure {
+        Wad twoWad = Wad.wrap(2e18);
+        Ray threeRay = Ray.wrap(3e27);
+
+        Rad result = twoWad.mul(threeRay);
+
+        assertEq(Rad.unwrap(result), 6e45, "wad ray method rad");
+    }
+
+    function testRayMulWadReturnsRadByRawMultiplication() public pure {
+        Ray threeRay = Ray.wrap(3e27);
+        Wad twoWad = Wad.wrap(2e18);
+
+        Rad result = TypedMath.mul(threeRay, twoWad);
+
+        assertEq(Rad.unwrap(result), 6e45, "ray wad rad");
+    }
+
+    function testRayMulWadCanUseMethodStyle() public pure {
+        Ray threeRay = Ray.wrap(3e27);
+        Wad twoWad = Wad.wrap(2e18);
+
+        Rad result = threeRay.mul(twoWad);
+
+        assertEq(Rad.unwrap(result), 6e45, "ray wad method rad");
+    }
+
+    function testRadDivRayReturnsWadByRawDivision() public pure {
+        Rad sixRad = Rad.wrap(6e45);
+        Ray threeRay = Ray.wrap(3e27);
+
+        Wad result = TypedMath.div(sixRad, threeRay);
+
+        assertEq(Wad.unwrap(result), 2e18, "rad ray wad");
+    }
+
+    function testRadDivRayCanUseMethodStyle() public pure {
+        Rad sixRad = Rad.wrap(6e45);
+        Ray threeRay = Ray.wrap(3e27);
+
+        Wad result = sixRad.div(threeRay);
+
+        assertEq(Wad.unwrap(result), 2e18, "rad ray method wad");
+    }
+
+    function testRadDivWadReturnsRayByRawDivision() public pure {
+        Rad sixRad = Rad.wrap(6e45);
+        Wad twoWad = Wad.wrap(2e18);
+
+        Ray result = TypedMath.div(sixRad, twoWad);
+
+        assertEq(Ray.unwrap(result), 3e27, "rad wad ray");
+    }
+
+    function testRadDivWadCanUseMethodStyle() public pure {
+        Rad sixRad = Rad.wrap(6e45);
+        Wad twoWad = Wad.wrap(2e18);
+
+        Ray result = sixRad.div(twoWad);
+
+        assertEq(Ray.unwrap(result), 3e27, "rad wad method ray");
+    }
+
+    function testSameUnitAddSubAndCompare() public pure {
+        Wad one = Wad.wrap(1e18);
+        Wad two = Wad.wrap(2e18);
+
+        assertEq(Wad.unwrap(one + two), 3e18, "wad add");
+        assertEq(Wad.unwrap(two - one), 1e18, "wad sub");
+        assertTrue(one < two, "wad lt");
+        assertTrue(two > one, "wad gt");
+        assertTrue(one <= one, "wad lte");
+        assertTrue(two >= two, "wad gte");
+        assertTrue(one == Wad.wrap(1e18), "wad eq");
+        assertTrue(one != two, "wad neq");
+    }
+
+    function testTypedMathExposesUnsignedSameUnitFunctions() public pure {
+        Wad oneWad = Wad.wrap(1e18);
+        Wad twoWad = Wad.wrap(2e18);
+        Ray oneRay = Ray.wrap(1e27);
+        Ray twoRay = Ray.wrap(2e27);
+        Rad oneRad = Rad.wrap(1e45);
+        Rad twoRad = Rad.wrap(2e45);
+
+        assertEq(Wad.unwrap(TypedMath.add(oneWad, twoWad)), 3e18, "typed wad add");
+        assertEq(Wad.unwrap(TypedMath.sub(twoWad, oneWad)), 1e18, "typed wad sub");
+        assertEq(Wad.unwrap(TypedMath.mul(oneWad, twoWad)), 2e18, "typed wad mul");
+        assertEq(Wad.unwrap(TypedMath.div(oneWad, twoWad)), 0.5e18, "typed wad div");
+
+        assertEq(Ray.unwrap(TypedMath.add(oneRay, twoRay)), 3e27, "typed ray add");
+        assertEq(Ray.unwrap(TypedMath.sub(twoRay, oneRay)), 1e27, "typed ray sub");
+        assertEq(Ray.unwrap(TypedMath.mul(oneRay, twoRay)), 2e27, "typed ray mul");
+        assertEq(Ray.unwrap(TypedMath.div(oneRay, twoRay)), 0.5e27, "typed ray div");
+
+        assertEq(Rad.unwrap(TypedMath.add(oneRad, twoRad)), 3e45, "typed rad add");
+        assertEq(Rad.unwrap(TypedMath.sub(twoRad, oneRad)), 1e45, "typed rad sub");
+    }
+
+    function testUnsignedSameUnitsCanUseMemberStyle() public pure {
+        Wad oneWad = Wad.wrap(1e18);
+        Wad twoWad = Wad.wrap(2e18);
+        Ray oneRay = Ray.wrap(1e27);
+        Ray twoRay = Ray.wrap(2e27);
+        Rad oneRad = Rad.wrap(1e45);
+        Rad twoRad = Rad.wrap(2e45);
+
+        assertEq(Wad.unwrap(oneWad.add(twoWad)), 3e18, "member wad add");
+        assertEq(Wad.unwrap(twoWad.sub(oneWad)), 1e18, "member wad sub");
+        assertEq(Wad.unwrap(oneWad.mul(twoWad)), 2e18, "member wad mul");
+        assertEq(Wad.unwrap(oneWad.div(twoWad)), 0.5e18, "member wad div");
+
+        assertEq(Ray.unwrap(oneRay.add(twoRay)), 3e27, "member ray add");
+        assertEq(Ray.unwrap(twoRay.sub(oneRay)), 1e27, "member ray sub");
+        assertEq(Ray.unwrap(oneRay.mul(twoRay)), 2e27, "member ray mul");
+        assertEq(Ray.unwrap(oneRay.div(twoRay)), 0.5e27, "member ray div");
+
+        assertEq(Rad.unwrap(oneRad.add(twoRad)), 3e45, "member rad add");
+        assertEq(Rad.unwrap(twoRad.sub(oneRad)), 1e45, "member rad sub");
+    }
+}
