@@ -122,6 +122,25 @@ contract TypedMathUnsignedTest is Test {
         assertEq(Ray.unwrap(result), 3e27, "rad wad method ray");
     }
 
+    function testUnsignedDivUpRoundsTowardPositiveInfinity() public pure {
+        Wad oneWadWei = Wad.wrap(1);
+        Wad threeWad = Wad.wrap(3e18);
+        Ray oneRayWei = Ray.wrap(1);
+        Ray threeRay = Ray.wrap(3e27);
+        Rad fiveRadWei = Rad.wrap(5);
+        Ray twoRayWei = Ray.wrap(2);
+        Wad twoWadWei = Wad.wrap(2);
+
+        assertEq(Wad.unwrap(TypedMath.divUp(oneWadWei, threeWad)), 1, "typed wad div up");
+        assertEq(Wad.unwrap(oneWadWei.divUp(threeWad)), 1, "member wad div up");
+        assertEq(Ray.unwrap(TypedMath.divUp(oneRayWei, threeRay)), 1, "typed ray div up");
+        assertEq(Ray.unwrap(oneRayWei.divUp(threeRay)), 1, "member ray div up");
+        assertEq(Wad.unwrap(TypedMath.divUp(fiveRadWei, twoRayWei)), 3, "typed rad ray div up");
+        assertEq(Wad.unwrap(fiveRadWei.divUp(twoRayWei)), 3, "member rad ray div up");
+        assertEq(Ray.unwrap(TypedMath.divUp(fiveRadWei, twoWadWei)), 3, "typed rad wad div up");
+        assertEq(Ray.unwrap(fiveRadWei.divUp(twoWadWei)), 3, "member rad wad div up");
+    }
+
     function testSameUnitAddSubAndCompare() public pure {
         Wad one = Wad.wrap(1e18);
         Wad two = Wad.wrap(2e18);

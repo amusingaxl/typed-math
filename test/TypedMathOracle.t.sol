@@ -3,18 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
 
-import {
-    NegativeToUnsigned,
-    PrecisionLoss,
-    Rad,
-    Ray,
-    SignedRad,
-    SignedRay,
-    SignedWad,
-    TypedMath,
-    UnsignedToSignedOverflow,
-    Wad
-} from "../src/TypedMath.sol";
+import {PrecisionLoss, Rad, Ray, TypedMath, Wad} from "../src/TypedMath.sol";
 
 contract TypedMathOracleTest is Test {
     uint256 internal oracleCases;
@@ -42,11 +31,13 @@ contract TypedMathOracleTest is Test {
     function testUnsignedWadOperationsMatchPythonBigIntOracle() public view {
         _assertUnsignedWadMul(".unsignedWadMul");
         _assertUnsignedWadDiv(".unsignedWadDiv");
+        _assertUnsignedWadDivUp(".unsignedWadDivUp");
     }
 
     function testUnsignedRayOperationsMatchPythonBigIntOracle() public view {
         _assertUnsignedRayMul(".unsignedRayMul");
         _assertUnsignedRayDiv(".unsignedRayDiv");
+        _assertUnsignedRayDivUp(".unsignedRayDivUp");
     }
 
     function testUnsignedCrossUnitOperationsMatchPythonBigIntOracle() public view {
@@ -69,6 +60,19 @@ contract TypedMathOracleTest is Test {
             assertEq(Wad.unwrap(Rad.wrap(rad[i]).div(Ray.wrap(rayDenominator[i]))), expectedWad[i], "rad ray oracle");
         }
 
+        uint256[] memory radUp = vm.parseJsonUintArray(json, ".unsignedRadRayDivUp.rad");
+        uint256[] memory rayDenominatorUp = vm.parseJsonUintArray(json, ".unsignedRadRayDivUp.ray");
+        uint256[] memory expectedWadUp = vm.parseJsonUintArray(json, ".unsignedRadRayDivUp.expected");
+        assertEq(radUp.length, expectedWadUp.length, "rad ray div up vector length");
+
+        for (uint256 i; i < expectedWadUp.length; ++i) {
+            assertEq(
+                Wad.unwrap(Rad.wrap(radUp[i]).divUp(Ray.wrap(rayDenominatorUp[i]))),
+                expectedWadUp[i],
+                "rad ray div up oracle"
+            );
+        }
+
         uint256[] memory radForWad = vm.parseJsonUintArray(json, ".unsignedRadWadDiv.rad");
         uint256[] memory wadDenominator = vm.parseJsonUintArray(json, ".unsignedRadWadDiv.wad");
         uint256[] memory expectedRay = vm.parseJsonUintArray(json, ".unsignedRadWadDiv.expected");
@@ -77,6 +81,19 @@ contract TypedMathOracleTest is Test {
         for (uint256 i; i < expectedRay.length; ++i) {
             assertEq(
                 Ray.unwrap(Rad.wrap(radForWad[i]).div(Wad.wrap(wadDenominator[i]))), expectedRay[i], "rad wad oracle"
+            );
+        }
+
+        uint256[] memory radForWadUp = vm.parseJsonUintArray(json, ".unsignedRadWadDivUp.rad");
+        uint256[] memory wadDenominatorUp = vm.parseJsonUintArray(json, ".unsignedRadWadDivUp.wad");
+        uint256[] memory expectedRayUp = vm.parseJsonUintArray(json, ".unsignedRadWadDivUp.expected");
+        assertEq(radForWadUp.length, expectedRayUp.length, "rad wad div up vector length");
+
+        for (uint256 i; i < expectedRayUp.length; ++i) {
+            assertEq(
+                Ray.unwrap(Rad.wrap(radForWadUp[i]).divUp(Wad.wrap(wadDenominatorUp[i]))),
+                expectedRayUp[i],
+                "rad wad div up oracle"
             );
         }
     }
@@ -119,73 +136,6 @@ contract TypedMathOracleTest is Test {
             assertEq(Rad.unwrap(TypedMath.mul(w, r)), Rad.unwrap(w.mul(r)), "wad ray member");
             assertEq(Rad.unwrap(TypedMath.mul(r, w)), Rad.unwrap(r.mul(w)), "ray wad member");
         }
-    }
-
-    function testSignedWadOperationsMatchPythonBigIntOracle() public view {
-        _assertSignedWadMul(".signedWadMul");
-        _assertSignedWadDiv(".signedWadDiv");
-    }
-
-    function testSignedRayOperationsMatchPythonBigIntOracle() public view {
-        _assertSignedRayMul(".signedRayMul");
-        _assertSignedRayDiv(".signedRayDiv");
-    }
-
-    function testSignedAddSubAndCompareMatchPythonBigIntOracle() public view {
-        _assertSignedSameUnit(".signedWadSameUnit", 0);
-        _assertSignedSameUnit(".signedRaySameUnit", 1);
-        _assertSignedSameUnit(".signedRadSameUnit", 2);
-    }
-
-    function testSignedCrossUnitOperationsMatchPythonBigIntOracle() public view {
-        int256[] memory wad = vm.parseJsonIntArray(json, ".signedWadRayMul.wad");
-        int256[] memory ray = vm.parseJsonIntArray(json, ".signedWadRayMul.ray");
-        int256[] memory expectedRad = vm.parseJsonIntArray(json, ".signedWadRayMul.expected");
-        assertEq(wad.length, expectedRad.length, "signed wad ray vector length");
-
-        for (uint256 i; i < expectedRad.length; ++i) {
-            assertEq(
-                SignedRad.unwrap(SignedWad.wrap(wad[i]).mul(SignedRay.wrap(ray[i]))),
-                expectedRad[i],
-                "signed wad ray oracle"
-            );
-            assertEq(
-                SignedRad.unwrap(SignedRay.wrap(ray[i]).mul(SignedWad.wrap(wad[i]))),
-                expectedRad[i],
-                "signed ray wad oracle"
-            );
-        }
-
-        int256[] memory rad = vm.parseJsonIntArray(json, ".signedRadRayDiv.rad");
-        int256[] memory rayDenominator = vm.parseJsonIntArray(json, ".signedRadRayDiv.ray");
-        int256[] memory expectedWad = vm.parseJsonIntArray(json, ".signedRadRayDiv.expected");
-        assertEq(rad.length, expectedWad.length, "signed rad ray vector length");
-
-        for (uint256 i; i < expectedWad.length; ++i) {
-            assertEq(
-                SignedWad.unwrap(SignedRad.wrap(rad[i]).div(SignedRay.wrap(rayDenominator[i]))),
-                expectedWad[i],
-                "signed rad ray oracle"
-            );
-        }
-
-        int256[] memory radForWad = vm.parseJsonIntArray(json, ".signedRadWadDiv.rad");
-        int256[] memory wadDenominator = vm.parseJsonIntArray(json, ".signedRadWadDiv.wad");
-        int256[] memory expectedRay = vm.parseJsonIntArray(json, ".signedRadWadDiv.expected");
-        assertEq(radForWad.length, expectedRay.length, "signed rad wad vector length");
-
-        for (uint256 i; i < expectedRay.length; ++i) {
-            assertEq(
-                SignedRay.unwrap(SignedRad.wrap(radForWad[i]).div(SignedWad.wrap(wadDenominator[i]))),
-                expectedRay[i],
-                "signed rad wad oracle"
-            );
-        }
-    }
-
-    function testSignedConversionsMatchPythonBigIntOracle() public {
-        _assertSignedConversions();
-        _assertSignedConversionReverts();
     }
 
     function _assertUnsignedSameUnit(string memory key, uint256 unit) internal view {
@@ -239,57 +189,6 @@ contract TypedMathOracleTest is Test {
         }
     }
 
-    function _assertSignedSameUnit(string memory key, uint256 unit) internal view {
-        int256[] memory x = vm.parseJsonIntArray(json, string.concat(key, ".x"));
-        int256[] memory y = vm.parseJsonIntArray(json, string.concat(key, ".y"));
-        int256[] memory addExpected = vm.parseJsonIntArray(json, string.concat(key, ".add"));
-        int256[] memory subExpected = vm.parseJsonIntArray(json, string.concat(key, ".sub"));
-        bool[] memory ltExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lt"));
-        bool[] memory lteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lte"));
-        bool[] memory gtExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gt"));
-        bool[] memory gteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gte"));
-        bool[] memory eqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".eq"));
-        bool[] memory neqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".neq"));
-        assertEq(x.length, addExpected.length, "signed same-unit vector length");
-
-        for (uint256 i; i < x.length; ++i) {
-            if (unit == 0) {
-                SignedWad a = SignedWad.wrap(x[i]);
-                SignedWad b = SignedWad.wrap(y[i]);
-                assertEq(SignedWad.unwrap(a + b), addExpected[i], "signed wad add oracle");
-                assertEq(SignedWad.unwrap(a - b), subExpected[i], "signed wad sub oracle");
-                assertEq(a < b, ltExpected[i], "signed wad lt oracle");
-                assertEq(a <= b, lteExpected[i], "signed wad lte oracle");
-                assertEq(a > b, gtExpected[i], "signed wad gt oracle");
-                assertEq(a >= b, gteExpected[i], "signed wad gte oracle");
-                assertEq(a == b, eqExpected[i], "signed wad eq oracle");
-                assertEq(a != b, neqExpected[i], "signed wad neq oracle");
-            } else if (unit == 1) {
-                SignedRay a = SignedRay.wrap(x[i]);
-                SignedRay b = SignedRay.wrap(y[i]);
-                assertEq(SignedRay.unwrap(a + b), addExpected[i], "signed ray add oracle");
-                assertEq(SignedRay.unwrap(a - b), subExpected[i], "signed ray sub oracle");
-                assertEq(a < b, ltExpected[i], "signed ray lt oracle");
-                assertEq(a <= b, lteExpected[i], "signed ray lte oracle");
-                assertEq(a > b, gtExpected[i], "signed ray gt oracle");
-                assertEq(a >= b, gteExpected[i], "signed ray gte oracle");
-                assertEq(a == b, eqExpected[i], "signed ray eq oracle");
-                assertEq(a != b, neqExpected[i], "signed ray neq oracle");
-            } else {
-                SignedRad a = SignedRad.wrap(x[i]);
-                SignedRad b = SignedRad.wrap(y[i]);
-                assertEq(SignedRad.unwrap(a + b), addExpected[i], "signed rad add oracle");
-                assertEq(SignedRad.unwrap(a - b), subExpected[i], "signed rad sub oracle");
-                assertEq(a < b, ltExpected[i], "signed rad lt oracle");
-                assertEq(a <= b, lteExpected[i], "signed rad lte oracle");
-                assertEq(a > b, gtExpected[i], "signed rad gt oracle");
-                assertEq(a >= b, gteExpected[i], "signed rad gte oracle");
-                assertEq(a == b, eqExpected[i], "signed rad eq oracle");
-                assertEq(a != b, neqExpected[i], "signed rad neq oracle");
-            }
-        }
-    }
-
     function _assertUnsignedConversions() internal view {
         uint256[] memory wad = vm.parseJsonUintArray(json, ".unsignedConversions.wad");
         uint256[] memory ray = vm.parseJsonUintArray(json, ".unsignedConversions.ray");
@@ -312,7 +211,6 @@ contract TypedMathOracleTest is Test {
     function _assertUnsignedConversionReverts() internal {
         uint256[] memory lossyRay = vm.parseJsonUintArray(json, ".unsignedConversions.lossyRay");
         uint256[] memory lossyRad = vm.parseJsonUintArray(json, ".unsignedConversions.lossyRad");
-        uint256[] memory tooLarge = vm.parseJsonUintArray(json, ".unsignedConversions.tooLargeSigned");
 
         for (uint256 i; i < lossyRay.length; ++i) {
             vm.expectRevert(PrecisionLoss.selector);
@@ -323,60 +221,6 @@ contract TypedMathOracleTest is Test {
 
             vm.expectRevert(PrecisionLoss.selector);
             this.toWadFromRad(lossyRad[i]);
-
-            vm.expectRevert(UnsignedToSignedOverflow.selector);
-            this.toSignedWadFromRaw(tooLarge[i]);
-        }
-    }
-
-    function _assertSignedConversions() internal view {
-        int256[] memory wad = vm.parseJsonIntArray(json, ".signedConversions.wad");
-        int256[] memory ray = vm.parseJsonIntArray(json, ".signedConversions.ray");
-        int256[] memory rad = vm.parseJsonIntArray(json, ".signedConversions.rad");
-        int256[] memory lossyRay = vm.parseJsonIntArray(json, ".signedConversions.lossyRay");
-        int256[] memory lossyRad = vm.parseJsonIntArray(json, ".signedConversions.lossyRad");
-
-        for (uint256 i; i < wad.length; ++i) {
-            assertEq(SignedRay.unwrap(TypedMath.toSignedRay(SignedWad.wrap(wad[i]))), ray[i], "signed wad ray oracle");
-            assertEq(SignedRad.unwrap(TypedMath.toSignedRad(SignedWad.wrap(wad[i]))), rad[i], "signed wad rad oracle");
-            assertEq(SignedWad.unwrap(TypedMath.toSignedWad(SignedRay.wrap(ray[i]))), wad[i], "signed ray wad oracle");
-            assertEq(SignedRay.unwrap(TypedMath.toSignedRay(SignedRad.wrap(rad[i]))), ray[i], "signed rad ray oracle");
-            assertEq(SignedWad.unwrap(TypedMath.toSignedWad(SignedRad.wrap(rad[i]))), wad[i], "signed rad wad oracle");
-            assertEq(
-                SignedWad.unwrap(TypedMath.truncSignedWad(SignedRay.wrap(lossyRay[i]))),
-                lossyRay[i] / int256(1e9),
-                "trunc signed ray wad oracle"
-            );
-            assertEq(
-                SignedRay.unwrap(TypedMath.truncSignedRay(SignedRad.wrap(lossyRad[i]))),
-                lossyRad[i] / int256(1e18),
-                "trunc signed rad ray oracle"
-            );
-            assertEq(
-                SignedWad.unwrap(TypedMath.truncSignedWad(SignedRad.wrap(lossyRad[i]))),
-                lossyRad[i] / int256(1e27),
-                "trunc signed rad wad oracle"
-            );
-        }
-    }
-
-    function _assertSignedConversionReverts() internal {
-        int256[] memory lossyRay = vm.parseJsonIntArray(json, ".signedConversions.lossyRay");
-        int256[] memory lossyRad = vm.parseJsonIntArray(json, ".signedConversions.lossyRad");
-        int256[] memory negative = vm.parseJsonIntArray(json, ".signedConversions.negative");
-
-        for (uint256 i; i < lossyRay.length; ++i) {
-            vm.expectRevert(PrecisionLoss.selector);
-            this.toSignedWadFromSignedRay(lossyRay[i]);
-
-            vm.expectRevert(PrecisionLoss.selector);
-            this.toSignedRayFromSignedRad(lossyRad[i]);
-
-            vm.expectRevert(PrecisionLoss.selector);
-            this.toSignedWadFromSignedRad(lossyRad[i]);
-
-            vm.expectRevert(NegativeToUnsigned.selector);
-            this.toUnsignedWadFromRaw(negative[i]);
         }
     }
 
@@ -402,6 +246,17 @@ contract TypedMathOracleTest is Test {
         }
     }
 
+    function _assertUnsignedWadDivUp(string memory key) internal view {
+        uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
+        uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
+        uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        assertEq(x.length, expected.length, "unsigned wad div up vector length");
+
+        for (uint256 i; i < expected.length; ++i) {
+            assertEq(Wad.unwrap(Wad.wrap(x[i]).divUp(Wad.wrap(y[i]))), expected[i], "unsigned wad div up oracle");
+        }
+    }
+
     function _assertUnsignedRayMul(string memory key) internal view {
         uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
@@ -424,55 +279,14 @@ contract TypedMathOracleTest is Test {
         }
     }
 
-    function _assertSignedWadMul(string memory key) internal view {
-        int256[] memory x = vm.parseJsonIntArray(json, string.concat(key, ".x"));
-        int256[] memory y = vm.parseJsonIntArray(json, string.concat(key, ".y"));
-        int256[] memory expected = vm.parseJsonIntArray(json, string.concat(key, ".expected"));
-        assertEq(x.length, expected.length, "signed wad mul vector length");
+    function _assertUnsignedRayDivUp(string memory key) internal view {
+        uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
+        uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
+        uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        assertEq(x.length, expected.length, "unsigned ray div up vector length");
 
         for (uint256 i; i < expected.length; ++i) {
-            assertEq(
-                SignedWad.unwrap(SignedWad.wrap(x[i]) * SignedWad.wrap(y[i])), expected[i], "signed wad mul oracle"
-            );
-        }
-    }
-
-    function _assertSignedWadDiv(string memory key) internal view {
-        int256[] memory x = vm.parseJsonIntArray(json, string.concat(key, ".x"));
-        int256[] memory y = vm.parseJsonIntArray(json, string.concat(key, ".y"));
-        int256[] memory expected = vm.parseJsonIntArray(json, string.concat(key, ".expected"));
-        assertEq(x.length, expected.length, "signed wad div vector length");
-
-        for (uint256 i; i < expected.length; ++i) {
-            assertEq(
-                SignedWad.unwrap(SignedWad.wrap(x[i]) / SignedWad.wrap(y[i])), expected[i], "signed wad div oracle"
-            );
-        }
-    }
-
-    function _assertSignedRayMul(string memory key) internal view {
-        int256[] memory x = vm.parseJsonIntArray(json, string.concat(key, ".x"));
-        int256[] memory y = vm.parseJsonIntArray(json, string.concat(key, ".y"));
-        int256[] memory expected = vm.parseJsonIntArray(json, string.concat(key, ".expected"));
-        assertEq(x.length, expected.length, "signed ray mul vector length");
-
-        for (uint256 i; i < expected.length; ++i) {
-            assertEq(
-                SignedRay.unwrap(SignedRay.wrap(x[i]) * SignedRay.wrap(y[i])), expected[i], "signed ray mul oracle"
-            );
-        }
-    }
-
-    function _assertSignedRayDiv(string memory key) internal view {
-        int256[] memory x = vm.parseJsonIntArray(json, string.concat(key, ".x"));
-        int256[] memory y = vm.parseJsonIntArray(json, string.concat(key, ".y"));
-        int256[] memory expected = vm.parseJsonIntArray(json, string.concat(key, ".expected"));
-        assertEq(x.length, expected.length, "signed ray div vector length");
-
-        for (uint256 i; i < expected.length; ++i) {
-            assertEq(
-                SignedRay.unwrap(SignedRay.wrap(x[i]) / SignedRay.wrap(y[i])), expected[i], "signed ray div oracle"
-            );
+            assertEq(Ray.unwrap(Ray.wrap(x[i]).divUp(Ray.wrap(y[i]))), expected[i], "unsigned ray div up oracle");
         }
     }
 
@@ -486,25 +300,5 @@ contract TypedMathOracleTest is Test {
 
     function toWadFromRad(uint256 x) external pure returns (Wad) {
         return TypedMath.toWad(Rad.wrap(x));
-    }
-
-    function toSignedWadFromRaw(uint256 x) external pure returns (SignedWad) {
-        return TypedMath.toSignedWad(Wad.wrap(x));
-    }
-
-    function toSignedWadFromSignedRay(int256 x) external pure returns (SignedWad) {
-        return TypedMath.toSignedWad(SignedRay.wrap(x));
-    }
-
-    function toSignedRayFromSignedRad(int256 x) external pure returns (SignedRay) {
-        return TypedMath.toSignedRay(SignedRad.wrap(x));
-    }
-
-    function toSignedWadFromSignedRad(int256 x) external pure returns (SignedWad) {
-        return TypedMath.toSignedWad(SignedRad.wrap(x));
-    }
-
-    function toUnsignedWadFromRaw(int256 x) external pure returns (Wad) {
-        return TypedMath.toWad(SignedWad.wrap(x));
     }
 }

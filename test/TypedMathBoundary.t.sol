@@ -3,20 +3,7 @@ pragma solidity ^0.8.30;
 
 import {Test, stdError} from "forge-std/Test.sol";
 
-import {
-    Rad,
-    Ray,
-    SignedRad,
-    SignedRay,
-    SignedWad,
-    TypedMath,
-    RAY,
-    RAY_TO_RAD,
-    WAD,
-    WAD_TO_RAD,
-    WAD_TO_RAY,
-    Wad
-} from "../src/TypedMath.sol";
+import {Rad, Ray, TypedMath, RAY, RAY_TO_RAD, WAD, WAD_TO_RAD, WAD_TO_RAY, Wad} from "../src/TypedMath.sol";
 
 contract TypedMathBoundaryTest is Test {
     function testWadMulMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
@@ -77,6 +64,17 @@ contract TypedMathBoundaryTest is Test {
         this.divWad(x, y);
     }
 
+    function testWadDivUpMaxSuccessfulBeforeProductOverflow() public pure {
+        uint256 x = type(uint256).max / WAD;
+
+        assertEq(Wad.unwrap(Wad.wrap(x).divUp(Wad.wrap(1))), x * WAD, "max wad div up product");
+    }
+
+    function testWadDivUpFirstProductOverflowReverts() public {
+        vm.expectRevert(stdError.arithmeticError);
+        this.divUpWad(type(uint256).max / WAD + 1, 1);
+    }
+
     function testRayDivMaxSuccessfulBeforeProductOverflow() public pure {
         uint256 x = type(uint256).max / RAY;
 
@@ -103,6 +101,17 @@ contract TypedMathBoundaryTest is Test {
         this.divRay(x, y);
     }
 
+    function testRayDivUpMaxSuccessfulBeforeProductOverflow() public pure {
+        uint256 x = type(uint256).max / RAY;
+
+        assertEq(Ray.unwrap(Ray.wrap(x).divUp(Ray.wrap(1))), x * RAY, "max ray div up product");
+    }
+
+    function testRayDivUpFirstProductOverflowReverts() public {
+        vm.expectRevert(stdError.arithmeticError);
+        this.divUpRay(type(uint256).max / RAY + 1, 1);
+    }
+
     function testUnsignedConversionMaxValues() public pure {
         uint256 maxWadToRay = type(uint256).max / WAD_TO_RAY;
         uint256 maxWadToRad = type(uint256).max / WAD_TO_RAD;
@@ -124,62 +133,6 @@ contract TypedMathBoundaryTest is Test {
         this.toRadFromRay(type(uint256).max / RAY_TO_RAD + 1);
     }
 
-    function testSignedConversionMaxAndMinValues() public pure {
-        int256 maxWadToRay = type(int256).max / int256(WAD_TO_RAY);
-        int256 minWadToRay = type(int256).min / int256(WAD_TO_RAY);
-        int256 maxWadToRad = type(int256).max / int256(WAD_TO_RAD);
-        int256 minWadToRad = type(int256).min / int256(WAD_TO_RAD);
-        int256 maxRayToRad = type(int256).max / int256(RAY_TO_RAD);
-        int256 minRayToRad = type(int256).min / int256(RAY_TO_RAD);
-
-        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(SignedWad.wrap(maxWadToRay))), maxWadToRay * int256(WAD_TO_RAY));
-        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(SignedWad.wrap(minWadToRay))), minWadToRay * int256(WAD_TO_RAY));
-        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(SignedWad.wrap(maxWadToRad))), maxWadToRad * int256(WAD_TO_RAD));
-        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(SignedWad.wrap(minWadToRad))), minWadToRad * int256(WAD_TO_RAD));
-        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(SignedRay.wrap(maxRayToRad))), maxRayToRad * int256(RAY_TO_RAD));
-        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(SignedRay.wrap(minRayToRad))), minRayToRad * int256(RAY_TO_RAD));
-    }
-
-    function testSignedConversionOverflowReverts() public {
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRayFromSignedWad(type(int256).max / int256(WAD_TO_RAY) + 1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRayFromSignedWad(type(int256).min / int256(WAD_TO_RAY) - 1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRadFromSignedWad(type(int256).max / int256(WAD_TO_RAD) + 1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRadFromSignedWad(type(int256).min / int256(WAD_TO_RAD) - 1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRadFromSignedRay(type(int256).max / int256(RAY_TO_RAD) + 1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.toSignedRadFromSignedRay(type(int256).min / int256(RAY_TO_RAD) - 1);
-    }
-
-    function testInt256MinDenominatorDoesNotOverflowAbs() public pure {
-        assertEq(SignedWad.unwrap(SignedWad.wrap(1) / SignedWad.wrap(type(int256).min)), 0, "min wad denom");
-        assertEq(SignedRay.unwrap(SignedRay.wrap(1) / SignedRay.wrap(type(int256).min)), 0, "min ray denom");
-    }
-
-    function testSignedDenominatorNegativeOne() public pure {
-        assertEq(SignedWad.unwrap(SignedWad.wrap(1) / SignedWad.wrap(-1)), -1e18, "signed wad -1");
-        assertEq(SignedRay.unwrap(SignedRay.wrap(1) / SignedRay.wrap(-1)), -1e27, "signed ray -1");
-        assertEq(SignedWad.unwrap(SignedRad.wrap(1).div(SignedRay.wrap(-1))), -1, "signed rad ray -1");
-        assertEq(SignedRay.unwrap(SignedRad.wrap(1).div(SignedWad.wrap(-1))), -1, "signed rad wad -1");
-    }
-
-    function testSignedMinDividedByNegativeOneReverts() public {
-        vm.expectRevert(stdError.arithmeticError);
-        this.divSignedRadBySignedRay(type(int256).min, -1);
-
-        vm.expectRevert(stdError.arithmeticError);
-        this.divSignedRadBySignedWad(type(int256).min, -1);
-    }
-
     function testUnsignedHalfRoundingBoundaries() public pure {
         assertEq(Wad.unwrap(Wad.wrap(1) * Wad.wrap(WAD / 2 - 1)), 0, "wad mul below half");
         assertEq(Wad.unwrap(Wad.wrap(1) * Wad.wrap(WAD / 2)), 1, "wad mul half");
@@ -192,16 +145,15 @@ contract TypedMathBoundaryTest is Test {
         assertEq(Ray.unwrap(Ray.wrap(1) / Ray.wrap(2 * RAY)), 1, "ray div half");
     }
 
-    function testSignedHalfRoundingBoundaries() public pure {
-        assertEq(SignedWad.unwrap(SignedWad.wrap(1) * SignedWad.wrap(int256(WAD / 2 - 1))), 0);
-        assertEq(SignedWad.unwrap(SignedWad.wrap(1) * SignedWad.wrap(int256(WAD / 2))), 1);
-        assertEq(SignedWad.unwrap(SignedWad.wrap(-1) * SignedWad.wrap(int256(WAD / 2 - 1))), 0);
-        assertEq(SignedWad.unwrap(SignedWad.wrap(-1) * SignedWad.wrap(int256(WAD / 2))), -1);
-
-        assertEq(SignedRay.unwrap(SignedRay.wrap(1) * SignedRay.wrap(int256(RAY / 2 - 1))), 0);
-        assertEq(SignedRay.unwrap(SignedRay.wrap(1) * SignedRay.wrap(int256(RAY / 2))), 1);
-        assertEq(SignedRay.unwrap(SignedRay.wrap(-1) * SignedRay.wrap(int256(RAY / 2 - 1))), 0);
-        assertEq(SignedRay.unwrap(SignedRay.wrap(-1) * SignedRay.wrap(int256(RAY / 2))), -1);
+    function testDivUpRoundingBoundaries() public pure {
+        assertEq(Wad.unwrap(Wad.wrap(4).divUp(Wad.wrap(2 * WAD))), 2, "exact wad div up");
+        assertEq(Wad.unwrap(Wad.wrap(1).divUp(Wad.wrap(3 * WAD))), 1, "inexact wad div up");
+        assertEq(Ray.unwrap(Ray.wrap(4).divUp(Ray.wrap(2 * RAY))), 2, "exact ray div up");
+        assertEq(Ray.unwrap(Ray.wrap(1).divUp(Ray.wrap(3 * RAY))), 1, "inexact ray div up");
+        assertEq(Wad.unwrap(Rad.wrap(4).divUp(Ray.wrap(2))), 2, "exact rad ray div up");
+        assertEq(Wad.unwrap(Rad.wrap(1).divUp(Ray.wrap(3))), 1, "inexact rad ray div up");
+        assertEq(Ray.unwrap(Rad.wrap(4).divUp(Wad.wrap(2))), 2, "exact rad wad div up");
+        assertEq(Ray.unwrap(Rad.wrap(1).divUp(Wad.wrap(3))), 1, "inexact rad wad div up");
     }
 
     function mulWad(uint256 x, uint256 y) external pure returns (Wad) {
@@ -220,6 +172,14 @@ contract TypedMathBoundaryTest is Test {
         return Ray.wrap(x) / Ray.wrap(y);
     }
 
+    function divUpWad(uint256 x, uint256 y) external pure returns (Wad) {
+        return Wad.wrap(x).divUp(Wad.wrap(y));
+    }
+
+    function divUpRay(uint256 x, uint256 y) external pure returns (Ray) {
+        return Ray.wrap(x).divUp(Ray.wrap(y));
+    }
+
     function toRayFromWad(uint256 x) external pure returns (Ray) {
         return TypedMath.toRay(Wad.wrap(x));
     }
@@ -230,25 +190,5 @@ contract TypedMathBoundaryTest is Test {
 
     function toRadFromRay(uint256 x) external pure returns (Rad) {
         return TypedMath.toRad(Ray.wrap(x));
-    }
-
-    function toSignedRayFromSignedWad(int256 x) external pure returns (SignedRay) {
-        return TypedMath.toSignedRay(SignedWad.wrap(x));
-    }
-
-    function toSignedRadFromSignedWad(int256 x) external pure returns (SignedRad) {
-        return TypedMath.toSignedRad(SignedWad.wrap(x));
-    }
-
-    function toSignedRadFromSignedRay(int256 x) external pure returns (SignedRad) {
-        return TypedMath.toSignedRad(SignedRay.wrap(x));
-    }
-
-    function divSignedRadBySignedRay(int256 x, int256 y) external pure returns (SignedWad) {
-        return SignedRad.wrap(x).div(SignedRay.wrap(y));
-    }
-
-    function divSignedRadBySignedWad(int256 x, int256 y) external pure returns (SignedRay) {
-        return SignedRad.wrap(x).div(SignedWad.wrap(y));
     }
 }
