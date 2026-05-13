@@ -37,7 +37,7 @@ jobs:
 
       - name: Oracle seed sweep
         run: |
-          for seed in typed-math-oracle ds-math-lineage conversions-boundaries signed-extensions; do
+          for seed in typed-math-oracle ds-math-lineage conversions-boundaries rad-extensions; do
             echo "Running oracle seed: $seed"
             TYPED_MATH_ORACLE_SEED="$seed" TYPED_MATH_ORACLE_CASES=64 forge test --match-contract TypedMathOracleTest -vvv
           done

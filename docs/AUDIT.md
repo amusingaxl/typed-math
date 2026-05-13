@@ -14,9 +14,8 @@ and division:
 - `Ray * Ray`, equivalent to DS-Math `rmul`;
 - `Ray / Ray`, equivalent to DS-Math `rdiv`.
 
-Everything else is a Typed Math extension: `Rad`, signed units, cross-unit
-helpers, conversion helpers, global member syntax, and all signed rounding
-behavior.
+Everything else is a Typed Math extension: `Rad`, cross-unit helpers, unsigned
+`divUp` helpers, conversion helpers, and global member syntax.
 
 ## Required Local Checks
 
@@ -27,6 +26,7 @@ forge fmt --check
 forge test -vvv
 forge test --fuzz-runs 10000
 TYPED_MATH_ORACLE_SEED=typed-math-oracle TYPED_MATH_ORACLE_CASES=64 forge test --match-contract TypedMathOracleTest -vvv
+forge coverage --no-match-coverage TypedMathHalmos
 halmos --match-contract TypedMathHalmos
 ```
 

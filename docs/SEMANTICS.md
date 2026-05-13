@@ -9,9 +9,6 @@ This document is the normative behavior specification for `TypedMath.sol`.
 | `Wad` | `uint256` | `10**18` | unsigned 18-decimal fixed point |
 | `Ray` | `uint256` | `10**27` | unsigned 27-decimal fixed point |
 | `Rad` | `uint256` | `10**45` | unsigned 45-decimal fixed point |
-| `SignedWad` | `int256` | `10**18` | signed 18-decimal fixed point |
-| `SignedRay` | `int256` | `10**27` | signed 27-decimal fixed point |
-| `SignedRad` | `int256` | `10**45` | signed 45-decimal fixed point |
 
 The raw wrapped integer is always the stored representation. The human value is
 `raw / scale`.
@@ -33,14 +30,13 @@ Typed Math extensions outside DS-Math are:
 
 - user-defined value types for compile-time unit separation;
 - global same-unit operators and member-style helpers;
-- `Rad`, `SignedWad`, `SignedRay`, and `SignedRad` typed APIs;
+- `Rad` typed APIs;
 - cross-unit `wad * ray -> rad` and `rad / ray|wad` helpers;
-- exact and truncating conversion helpers;
-- signed same-unit wad/ray multiplication and division, which round half away
-  from zero.
+- unsigned `divUp` helpers;
+- exact and truncating conversion helpers.
 
-Audits should treat the signed API and conversion API as Typed Math-specific
-semantics, not inherited Maker DS-Math behavior.
+Audits should treat the `Rad`, cross-unit, `divUp`, and conversion APIs as
+Typed Math-specific semantics, not inherited Maker DS-Math behavior.
 
 ## Operator Availability
 
@@ -72,41 +68,20 @@ errors.
 | `Wad - Wad` | `Wad` | `x - y` | exact |
 | `Wad * Wad` | `Wad` | `(x * y + WAD / 2) / WAD` | Maker half-up |
 | `Wad / Wad` | `Wad` | `(x * WAD + y / 2) / y` | Maker half-up |
+| `Wad.divUp(Wad)` / `TypedMath.divUp(Wad, Wad)` | `Wad` | `ceil((x * WAD) / y)` | up toward positive infinity |
 | `Ray + Ray` | `Ray` | `x + y` | exact |
 | `Ray - Ray` | `Ray` | `x - y` | exact |
 | `Ray * Ray` | `Ray` | `(x * y + RAY / 2) / RAY` | Maker half-up |
 | `Ray / Ray` | `Ray` | `(x * RAY + y / 2) / y` | Maker half-up |
+| `Ray.divUp(Ray)` / `TypedMath.divUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` | up toward positive infinity |
 | `Rad + Rad` | `Rad` | `x + y` | exact |
 | `Rad - Rad` | `Rad` | `x - y` | exact |
 | `Wad, Ray` | `Rad` | `wad * ray` | exact raw multiplication |
 | `Ray, Wad` | `Rad` | `ray * wad` | exact raw multiplication |
 | `Rad, Ray` | `Wad` | `rad / ray` | truncates toward zero |
 | `Rad, Wad` | `Ray` | `rad / wad` | truncates toward zero |
-
-Division by zero reverts with `DivisionByZero()`.
-
-## Signed Arithmetic
-
-Signed arithmetic follows the same dimensional rules as unsigned arithmetic.
-Signed same-unit wad/ray multiplication and division are Typed Math extensions,
-not Maker DS-Math operations.
-
-| Operation | Result | Formula | Rounding |
-| --- | --- | --- | --- |
-| `SignedWad + SignedWad` | `SignedWad` | `x + y` | exact |
-| `SignedWad - SignedWad` | `SignedWad` | `x - y` | exact |
-| `SignedWad * SignedWad` | `SignedWad` | `round((x * y) / WAD)` | half away from zero |
-| `SignedWad / SignedWad` | `SignedWad` | `round((x * WAD) / y)` | half away from zero |
-| `SignedRay + SignedRay` | `SignedRay` | `x + y` | exact |
-| `SignedRay - SignedRay` | `SignedRay` | `x - y` | exact |
-| `SignedRay * SignedRay` | `SignedRay` | `round((x * y) / RAY)` | half away from zero |
-| `SignedRay / SignedRay` | `SignedRay` | `round((x * RAY) / y)` | half away from zero |
-| `SignedRad + SignedRad` | `SignedRad` | `x + y` | exact |
-| `SignedRad - SignedRad` | `SignedRad` | `x - y` | exact |
-| `SignedWad, SignedRay` | `SignedRad` | `wad * ray` | exact raw multiplication |
-| `SignedRay, SignedWad` | `SignedRad` | `ray * wad` | exact raw multiplication |
-| `SignedRad, SignedRay` | `SignedWad` | `rad / ray` | truncates toward zero |
-| `SignedRad, SignedWad` | `SignedRay` | `rad / wad` | truncates toward zero |
+| `Rad.divUp(Ray)` / `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` | up toward positive infinity |
+| `Rad.divUp(Wad)` / `TypedMath.divUp(Rad, Wad)` | `Ray` | `ceil(rad / wad)` | up toward positive infinity |
 
 Division by zero reverts with `DivisionByZero()`.
 
@@ -121,9 +96,6 @@ Raw integer conversions multiply by the target unit scale:
 | `uint256 -> Wad` | `x * 10**18` |
 | `uint256 -> Ray` | `x * 10**27` |
 | `uint256 -> Rad` | `x * 10**45` |
-| `int256 -> SignedWad` | `x * 10**18` |
-| `int256 -> SignedRay` | `x * 10**27` |
-| `int256 -> SignedRad` | `x * 10**45` |
 
 Widening conversions multiply by the scale factor and are exact unless the
 checked multiplication overflows.
@@ -133,9 +105,6 @@ checked multiplication overflows.
 | `Wad -> Ray` | `wad * 10**9` |
 | `Wad -> Rad` | `wad * 10**27` |
 | `Ray -> Rad` | `ray * 10**18` |
-| `SignedWad -> SignedRay` | `wad * 10**9` |
-| `SignedWad -> SignedRad` | `wad * 10**27` |
-| `SignedRay -> SignedRad` | `ray * 10**18` |
 
 Exact narrowing conversions divide by the scale factor and revert with
 `PrecisionLoss()` if the raw value is not divisible by that factor.
@@ -145,9 +114,6 @@ Exact narrowing conversions divide by the scale factor and revert with
 | `Ray -> Wad` | `ray % 10**9 == 0` | `ray / 10**9` |
 | `Rad -> Ray` | `rad % 10**18 == 0` | `rad / 10**18` |
 | `Rad -> Wad` | `rad % 10**27 == 0` | `rad / 10**27` |
-| `SignedRay -> SignedWad` | `ray % 10**9 == 0` | `ray / 10**9` |
-| `SignedRad -> SignedRay` | `rad % 10**18 == 0` | `rad / 10**18` |
-| `SignedRad -> SignedWad` | `rad % 10**27 == 0` | `rad / 10**27` |
 
 Intentional lossy conversions are named by rounding direction:
 
@@ -156,20 +122,10 @@ Intentional lossy conversions are named by rounding direction:
 | `truncWad(Ray)` | `Wad` | `ray / 10**9` | truncates toward zero |
 | `truncRay(Rad)` | `Ray` | `rad / 10**18` | truncates toward zero |
 | `truncWad(Rad)` | `Wad` | `rad / 10**27` | truncates toward zero |
-| `truncSignedWad(SignedRay)` | `SignedWad` | `ray / 10**9` | truncates toward zero |
-| `truncSignedRay(SignedRad)` | `SignedRay` | `rad / 10**18` | truncates toward zero |
-| `truncSignedWad(SignedRad)` | `SignedWad` | `rad / 10**27` | truncates toward zero |
-
-Signed-to-unsigned conversions revert with `NegativeToUnsigned()` for negative
-raw values. Unsigned-to-signed conversions revert with
-`UnsignedToSignedOverflow()` when the raw value exceeds `int256.max`.
 
 ## Excluded Operations
 
-`Rad * Rad`, `Rad / Rad`, `SignedRad * SignedRad`, and `SignedRad / SignedRad`
-are intentionally excluded. Maker-style rad values are already the product of
-wad and ray units; same-unit fixed-point multiplication would produce a
-`10**90` intermediate unit that is outside this library's unit model.
-
-Mixed signed/unsigned arithmetic is intentionally excluded. Convert explicitly
-at signed/unsigned boundaries.
+`Rad * Rad` and `Rad / Rad` are intentionally excluded. Maker-style rad values
+are already the product of wad and ray units; same-unit fixed-point
+multiplication would produce a `10**90` intermediate unit that is outside this
+library's unit model.
