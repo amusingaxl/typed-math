@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv and Halmos
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/uv" tool install --python 3.12 halmos
+
+      - name: Format
+        run: forge fmt --check
+
+      - name: Unit and fuzz tests
+        run: forge test -vvv
+
+      - name: High-run fuzz tests
+        run: forge test --fuzz-runs 10000
+
+      - name: Oracle seed sweep
+        run: |
+          for seed in typed-math-oracle ds-math-lineage conversions-boundaries signed-extensions; do
+            echo "Running oracle seed: $seed"
+            TYPED_MATH_ORACLE_SEED="$seed" TYPED_MATH_ORACLE_CASES=64 forge test --match-contract TypedMathOracleTest -vvv
+          done
+
+      - name: Halmos symbolic checks
+        run: halmos --match-contract TypedMathHalmos
