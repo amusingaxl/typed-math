@@ -1,13 +1,22 @@
 # Typed Math
 
-Typed Math is a Solidity library for MakerDAO-style fixed-point units:
+Typed Math is a modern, typed spiritual successor to DS-Math for MakerDAO-style fixed-point units. It preserves DS-Math's core unsigned wad/ray arithmetic semantics while using Solidity user-defined value types, operator overloads, and explicit conversion helpers to make unit mistakes harder to write.
 
 - `Wad`: unsigned 18-decimal fixed point, scaled by `10**18`
 - `Ray`: unsigned 27-decimal fixed point, scaled by `10**27`
 - `Rad`: unsigned 45-decimal fixed point, scaled by `10**45`
 - `SignedWad`, `SignedRay`, `SignedRad`: signed variants backed by `int256`
 
-The library uses Solidity user-defined value types and operator overloads so the compiler catches accidental unit mixing.
+Typed Math is not a drop-in replacement for DS-Math. Its DS-Math-compatible subset is unsigned same-unit wad/ray multiplication and division: `wmul`, `wdiv`, `rmul`, and `rdiv`. Typed rad arithmetic, conversion APIs, member-style helpers, and all signed-unit behavior are Typed Math extensions.
+
+## DS-Math Lineage
+
+DS-Math made fixed-point wad/ray arithmetic practical in production Solidity. Typed Math keeps that semantic core and makes the units first-class types:
+
+- unsigned `Wad * Wad`, `Wad / Wad`, `Ray * Ray`, and `Ray / Ray` use DS-Math's half-up formulas;
+- cross-unit `Wad, Ray -> Rad` and `Rad, Ray|Wad -> Wad|Ray` operations encode Maker-style dimensional intent;
+- conversions are explicit, with exact helpers that revert on precision loss and truncating helpers for intentional loss;
+- signed units are deliberately labeled as extensions, not DS-Math compatibility claims.
 
 ## Installation
 
@@ -21,10 +30,7 @@ import {
     SignedWad,
     SignedRay,
     SignedRad,
-    TypedMath,
-    toRay,
-    toWad,
-    toSignedWad
+    TypedMath
 } from "typed-math/src/TypedMath.sol";
 ```
 
@@ -81,6 +87,7 @@ Rad radTotal = Rad.wrap(1e45).add(Rad.wrap(2e45));
 
 `Wad * Wad` and `Wad / Wad` use MakerDAO half-up rounding. `Ray * Ray` and `Ray / Ray` do the same at ray scale.
 The full normative behavior table lives in [docs/SEMANTICS.md](docs/SEMANTICS.md).
+The audit checklist and formal-check workflow live in [docs/AUDIT.md](docs/AUDIT.md).
 
 ## Cross-Unit Arithmetic
 
@@ -162,30 +169,34 @@ Signed wad/ray fixed-point multiplication and division round half away from zero
 Widening conversions multiply by the scale difference and are exact:
 
 ```solidity
-Ray ray = toRay(Wad.wrap(2e18)); // 2e27
-Rad radFromWad = toRad(Wad.wrap(2e18)); // 2e45
-Rad radFromRay = toRad(Ray.wrap(2e27)); // 2e45
+Wad oneWad = TypedMath.toWad(1); // 1e18
+Ray oneRay = TypedMath.toRay(1); // 1e27
+Rad oneRad = TypedMath.toRad(1); // 1e45
+
+Ray ray = TypedMath.toRay(Wad.wrap(2e18)); // 2e27
+Rad radFromWad = TypedMath.toRad(Wad.wrap(2e18)); // 2e45
+Rad radFromRay = TypedMath.toRad(Ray.wrap(2e27)); // 2e45
 ```
 
 Narrowing conversions are exact by default and revert with `PrecisionLoss` when precision would be lost:
 
 ```solidity
-Wad wad = toWad(Ray.wrap(2e27)); // ok
-Wad lossy = toWad(Ray.wrap(1e9 + 1)); // reverts
+Wad wad = TypedMath.toWad(Ray.wrap(2e27)); // ok
+Wad lossy = TypedMath.toWad(Ray.wrap(1e9 + 1)); // reverts
 ```
 
-Use floor helpers when unsigned truncation is intentional:
+Use truncation helpers when unsigned precision loss is intentional:
 
 ```solidity
-Wad wad = floorWad(Ray.wrap(1e9 + 1)); // 1
-Ray ray = floorRay(Rad.wrap(1e18 + 1)); // 1
-Wad wadFromRad = floorWad(Rad.wrap(1e27 + 1)); // 1
+Wad wad = TypedMath.truncWad(Ray.wrap(1e9 + 1)); // 1
+Ray ray = TypedMath.truncRay(Rad.wrap(1e18 + 1)); // 1
+Wad wadFromRad = TypedMath.truncWad(Rad.wrap(1e27 + 1)); // 1
 ```
 
 Signed truncation helpers truncate toward zero:
 
 ```solidity
-SignedWad x = truncSignedWad(SignedRay.wrap(-(1e9 + 1))); // -1
+SignedWad x = TypedMath.truncSignedWad(SignedRay.wrap(-(1e9 + 1))); // -1
 ```
 
 ## Signed and Unsigned Boundaries
@@ -194,8 +205,8 @@ Signed and unsigned conversions are explicit:
 
 ```solidity
 Wad wad = Wad.wrap(2e18);
-SignedWad signedWad = toSignedWad(wad);
-Wad roundTrip = toWad(signedWad);
+SignedWad signedWad = TypedMath.toSignedWad(wad);
+Wad roundTrip = TypedMath.toWad(signedWad);
 ```
 
 Unsigned-to-signed conversion reverts with `UnsignedToSignedOverflow` if the raw unsigned value is greater than `int256.max`. Signed-to-unsigned conversion reverts with `NegativeToUnsigned` if the raw signed value is negative.
@@ -203,11 +214,11 @@ Unsigned-to-signed conversion reverts with `UnsignedToSignedOverflow` if the raw
 Equivalent helpers exist for ray and rad:
 
 ```solidity
-SignedRay sr = toSignedRay(Ray.wrap(1e27));
-Ray r = toRay(sr);
+SignedRay sr = TypedMath.toSignedRay(Ray.wrap(1e27));
+Ray r = TypedMath.toRay(sr);
 
-SignedRad sd = toSignedRad(Rad.wrap(1e45));
-Rad d = toRad(sd);
+SignedRad sd = TypedMath.toSignedRad(Rad.wrap(1e45));
+Rad d = TypedMath.toRad(sd);
 ```
 
 ## Raw Values
@@ -248,6 +259,13 @@ Vary the oracle seed or case count when running Forge:
 
 ```sh
 TYPED_MATH_ORACLE_SEED="$(date +%s)" TYPED_MATH_ORACLE_CASES=64 forge test --match-contract TypedMathOracleTest -vvv
+```
+
+Run the audit-oriented checks locally:
+
+```sh
+forge test --fuzz-runs 10000
+halmos --match-contract TypedMathHalmos
 ```
 
 Format Solidity:

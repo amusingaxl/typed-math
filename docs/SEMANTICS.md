@@ -16,11 +16,11 @@ This document is the normative behavior specification for `TypedMath.sol`.
 The raw wrapped integer is always the stored representation. The human value is
 `raw / scale`.
 
-## Maker Compatibility Boundary
+## DS-Math Lineage and Compatibility
 
-Typed Math is Maker-style, not a byte-for-byte replacement for DS-Math.
+Typed Math is designed as a spiritual successor to DS-Math, not a byte-for-byte or drop-in replacement. The goal is to preserve DS-Math's core unsigned wad/ray fixed-point arithmetic semantics while making units explicit in modern Solidity.
 
-The Maker-compatible arithmetic subset is:
+The DS-Math-compatible arithmetic subset is:
 
 - `Wad * Wad -> Wad`, equivalent to DS-Math `wmul`.
 - `Wad / Wad -> Wad`, equivalent to DS-Math `wdiv`.
@@ -112,6 +112,19 @@ Division by zero reverts with `DivisionByZero()`.
 
 ## Conversions
 
+Conversion helpers are exposed through `TypedMath`, for example
+`TypedMath.toWad(1)`, `TypedMath.toRay(wad)`, and `TypedMath.truncWad(ray)`.
+Raw integer conversions multiply by the target unit scale:
+
+| Conversion | Formula |
+| --- | --- |
+| `uint256 -> Wad` | `x * 10**18` |
+| `uint256 -> Ray` | `x * 10**27` |
+| `uint256 -> Rad` | `x * 10**45` |
+| `int256 -> SignedWad` | `x * 10**18` |
+| `int256 -> SignedRay` | `x * 10**27` |
+| `int256 -> SignedRad` | `x * 10**45` |
+
 Widening conversions multiply by the scale factor and are exact unless the
 checked multiplication overflows.
 
@@ -140,9 +153,9 @@ Intentional lossy conversions are named by rounding direction:
 
 | Function | Result | Formula | Rounding |
 | --- | --- | --- | --- |
-| `floorWad(Ray)` | `Wad` | `ray / 10**9` | floor, because unsigned |
-| `floorRay(Rad)` | `Ray` | `rad / 10**18` | floor, because unsigned |
-| `floorWad(Rad)` | `Wad` | `rad / 10**27` | floor, because unsigned |
+| `truncWad(Ray)` | `Wad` | `ray / 10**9` | truncates toward zero |
+| `truncRay(Rad)` | `Ray` | `rad / 10**18` | truncates toward zero |
+| `truncWad(Rad)` | `Wad` | `rad / 10**27` | truncates toward zero |
 | `truncSignedWad(SignedRay)` | `SignedWad` | `ray / 10**9` | truncates toward zero |
 | `truncSignedRay(SignedRad)` | `SignedRay` | `rad / 10**18` | truncates toward zero |
 | `truncSignedWad(SignedRad)` | `SignedWad` | `rad / 10**27` | truncates toward zero |
