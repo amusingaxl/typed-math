@@ -12,16 +12,16 @@ import {
     SignedWad,
     TypedMath,
     UnsignedToSignedOverflow,
-    Wad,
-    truncSignedRay,
-    truncSignedWad,
-    toSignedRad,
-    toSignedRay,
-    toSignedWad,
-    toWad
+    Wad
 } from "../src/TypedMath.sol";
 
 contract TypedMathSignedTest is Test {
+    function testRawSignedConversionsMultiplyByUnitScale() public pure {
+        assertEq(SignedWad.unwrap(TypedMath.toSignedWad(-1)), -1e18, "raw to signed wad");
+        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(-1)), -1e27, "raw to signed ray");
+        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(-1)), -1e45, "raw to signed rad");
+    }
+
     function testSignedWadMulAndDivRoundHalfAwayFromZero() public pure {
         SignedWad oneWei = SignedWad.wrap(1);
         SignedWad negativeOneWei = SignedWad.wrap(-1);
@@ -106,27 +106,27 @@ contract TypedMathSignedTest is Test {
         SignedRay threeRay = SignedRay.wrap(3e27);
         SignedRad negativeFourRad = SignedRad.wrap(-4e45);
 
-        assertEq(SignedRay.unwrap(toSignedRay(twoWad)), 2e27, "signed wad to ray");
-        assertEq(SignedRad.unwrap(toSignedRad(twoWad)), 2e45, "signed wad to rad");
-        assertEq(SignedRad.unwrap(toSignedRad(threeRay)), 3e45, "signed ray to rad");
-        assertEq(SignedWad.unwrap(toSignedWad(threeRay)), 3e18, "signed ray to wad");
-        assertEq(SignedRay.unwrap(toSignedRay(negativeFourRad)), -4e27, "signed rad to ray");
-        assertEq(SignedWad.unwrap(toSignedWad(negativeFourRad)), -4e18, "signed rad to wad");
+        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(twoWad)), 2e27, "signed wad to ray");
+        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(twoWad)), 2e45, "signed wad to rad");
+        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(threeRay)), 3e45, "signed ray to rad");
+        assertEq(SignedWad.unwrap(TypedMath.toSignedWad(threeRay)), 3e18, "signed ray to wad");
+        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(negativeFourRad)), -4e27, "signed rad to ray");
+        assertEq(SignedWad.unwrap(TypedMath.toSignedWad(negativeFourRad)), -4e18, "signed rad to wad");
     }
 
     function testSignedTruncConversionsTruncateTowardZero() public pure {
-        assertEq(SignedWad.unwrap(truncSignedWad(SignedRay.wrap(1e9 + 1))), 1, "positive trunc ray wad");
-        assertEq(SignedWad.unwrap(truncSignedWad(SignedRay.wrap(-(1e9 + 1)))), -1, "negative trunc ray wad");
-        assertEq(SignedRay.unwrap(truncSignedRay(SignedRad.wrap(1e18 + 1))), 1, "trunc rad ray");
-        assertEq(SignedWad.unwrap(truncSignedWad(SignedRad.wrap(1e27 + 1))), 1, "trunc rad wad");
+        assertEq(SignedWad.unwrap(TypedMath.truncSignedWad(SignedRay.wrap(1e9 + 1))), 1, "positive trunc ray wad");
+        assertEq(SignedWad.unwrap(TypedMath.truncSignedWad(SignedRay.wrap(-(1e9 + 1)))), -1, "negative trunc ray wad");
+        assertEq(SignedRay.unwrap(TypedMath.truncSignedRay(SignedRad.wrap(1e18 + 1))), 1, "trunc rad ray");
+        assertEq(SignedWad.unwrap(TypedMath.truncSignedWad(SignedRad.wrap(1e27 + 1))), 1, "trunc rad wad");
     }
 
     function testUnsignedToSignedAndBack() public pure {
         Wad wad = Wad.wrap(2e18);
-        SignedWad signedWad = toSignedWad(wad);
+        SignedWad signedWad = TypedMath.toSignedWad(wad);
 
         assertEq(SignedWad.unwrap(signedWad), 2e18, "wad to signed wad");
-        assertEq(Wad.unwrap(toWad(signedWad)), 2e18, "signed wad to wad");
+        assertEq(Wad.unwrap(TypedMath.toWad(signedWad)), 2e18, "signed wad to wad");
     }
 
     function testNegativeSignedWadToUnsignedReverts() public {
@@ -140,10 +140,10 @@ contract TypedMathSignedTest is Test {
     }
 
     function toUnsignedWad(SignedWad x) external pure returns (Wad) {
-        return toWad(x);
+        return TypedMath.toWad(x);
     }
 
     function toSignedWadFromUnsigned(Wad x) external pure returns (SignedWad) {
-        return toSignedWad(x);
+        return TypedMath.toSignedWad(x);
     }
 }

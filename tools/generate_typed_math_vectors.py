@@ -8,6 +8,10 @@ RAY = 10**27
 RAD = 10**45
 UINT256_MAX = 2**256 - 1
 INT256_MAX = 2**255 - 1
+INT256_MIN = -(2**255)
+WAD_TO_RAY = 10**9
+RAY_TO_RAD = 10**18
+WAD_TO_RAD = 10**27
 
 
 def unsigned_mul(x, y, scale):
@@ -32,6 +36,11 @@ def signed_mul(x, y, scale):
 
 def signed_div(x, y, scale):
     return signed_round_div(x * scale, y)
+
+
+def signed_trunc_div(x, y):
+    sign = -1 if (x < 0) ^ (y < 0) else 1
+    return sign * (abs(x) // abs(y))
 
 
 def rand_uint(rng, max_value, scale):
@@ -77,6 +86,46 @@ def rand_nonzero_signed(rng, max_abs, scale):
     return value
 
 
+def unsigned_same_unit_vectors(rng, cases, scale):
+    x = []
+    y = []
+    for _ in range(cases):
+        a = rand_uint(rng, UINT256_MAX // 2, scale)
+        b = rand_uint(rng, a, scale)
+        x.append(a)
+        y.append(b)
+
+    return {
+        "x": x,
+        "y": y,
+        "add": [a + b for a, b in zip(x, y)],
+        "sub": [a - b for a, b in zip(x, y)],
+        "lt": [a < b for a, b in zip(x, y)],
+        "lte": [a <= b for a, b in zip(x, y)],
+        "gt": [a > b for a, b in zip(x, y)],
+        "gte": [a >= b for a, b in zip(x, y)],
+        "eq": [a == b for a, b in zip(x, y)],
+        "neq": [a != b for a, b in zip(x, y)],
+    }
+
+
+def signed_same_unit_vectors(rng, cases, scale):
+    x = [rand_signed(rng, INT256_MAX // 4, scale) for _ in range(cases)]
+    y = [rand_signed(rng, INT256_MAX // 4, scale) for _ in range(cases)]
+    return {
+        "x": x,
+        "y": y,
+        "add": [a + b for a, b in zip(x, y)],
+        "sub": [a - b for a, b in zip(x, y)],
+        "lt": [a < b for a, b in zip(x, y)],
+        "lte": [a <= b for a, b in zip(x, y)],
+        "gt": [a > b for a, b in zip(x, y)],
+        "gte": [a >= b for a, b in zip(x, y)],
+        "eq": [a == b for a, b in zip(x, y)],
+        "neq": [a != b for a, b in zip(x, y)],
+    }
+
+
 def unsigned_mul_vectors(rng, cases, scale):
     max_operand = 2**128 - 1
     x = [rand_uint(rng, max_operand, scale) for _ in range(cases)]
@@ -115,6 +164,12 @@ def unsigned_rad_ray_div_vectors(rng, cases):
     return {"rad": rad, "ray": ray, "expected": [a // b for a, b in zip(rad, ray)]}
 
 
+def unsigned_rad_wad_div_vectors(rng, cases):
+    rad = [rand_uint(rng, UINT256_MAX, RAD) for _ in range(cases)]
+    wad = [rand_nonzero_uint(rng, 2**128 - 1, WAD) for _ in range(cases)]
+    return {"rad": rad, "wad": wad, "expected": [a // b for a, b in zip(rad, wad)]}
+
+
 def signed_mul_vectors(rng, cases, scale):
     max_operand = 2**127 - 1
     x = [rand_signed(rng, max_operand, scale) for _ in range(cases)]
@@ -129,6 +184,69 @@ def signed_div_vectors(rng, cases, scale):
     return {"x": x, "y": y, "expected": [signed_div(a, b, scale) for a, b in zip(x, y)]}
 
 
+def signed_wad_ray_mul_vectors(rng, cases):
+    wad = []
+    ray = []
+    for _ in range(cases):
+        wad_value = rand_signed(rng, 2**127 - 1, WAD)
+        max_ray = INT256_MAX if wad_value == 0 else INT256_MAX // abs(wad_value)
+        ray_value = rand_signed(rng, min(max_ray, 2**127 - 1), RAY)
+        wad.append(wad_value)
+        ray.append(ray_value)
+
+    return {"wad": wad, "ray": ray, "expected": [a * b for a, b in zip(wad, ray)]}
+
+
+def signed_rad_ray_div_vectors(rng, cases):
+    rad = [rand_signed(rng, INT256_MAX, RAD) for _ in range(cases)]
+    ray = [rand_nonzero_signed(rng, 2**127 - 1, RAY) for _ in range(cases)]
+    return {"rad": rad, "ray": ray, "expected": [signed_trunc_div(a, b) for a, b in zip(rad, ray)]}
+
+
+def signed_rad_wad_div_vectors(rng, cases):
+    rad = [rand_signed(rng, INT256_MAX, RAD) for _ in range(cases)]
+    wad = [rand_nonzero_signed(rng, 2**127 - 1, WAD) for _ in range(cases)]
+    return {"rad": rad, "wad": wad, "expected": [signed_trunc_div(a, b) for a, b in zip(rad, wad)]}
+
+
+def unsigned_conversion_vectors(rng, cases):
+    wad = [rand_uint(rng, UINT256_MAX // WAD_TO_RAD, WAD) for _ in range(cases)]
+    ray = [value * WAD_TO_RAY for value in wad]
+    rad = [value * WAD_TO_RAD for value in wad]
+    lossy_ray = [value + rng.randrange(1, WAD_TO_RAY) for value in ray]
+    lossy_rad = [value + rng.randrange(1, RAY_TO_RAD) for value in rad]
+    too_large = [INT256_MAX + 1 + rng.randrange(0, 1000) for _ in range(cases)]
+    return {
+        "wad": wad,
+        "ray": ray,
+        "rad": rad,
+        "lossyRay": lossy_ray,
+        "lossyRad": lossy_rad,
+        "tooLargeSigned": too_large,
+    }
+
+
+def signed_conversion_vectors(rng, cases):
+    wad = [rand_signed(rng, INT256_MAX // WAD_TO_RAD, WAD) for _ in range(cases)]
+    ray = [value * WAD_TO_RAY for value in wad]
+    rad = [value * WAD_TO_RAD for value in wad]
+    lossy_ray = [
+        value + (rng.randrange(1, WAD_TO_RAY) if value >= 0 else -rng.randrange(1, WAD_TO_RAY)) for value in ray
+    ]
+    lossy_rad = [
+        value + (rng.randrange(1, RAY_TO_RAD) if value >= 0 else -rng.randrange(1, RAY_TO_RAD)) for value in rad
+    ]
+    negative = [-rand_nonzero_uint(rng, INT256_MAX, WAD) for _ in range(cases)]
+    return {
+        "wad": wad,
+        "ray": ray,
+        "rad": rad,
+        "lossyRay": lossy_ray,
+        "lossyRad": lossy_rad,
+        "negative": negative,
+    }
+
+
 def generate(seed, cases):
     rng = random.Random(seed)
     return {
@@ -138,16 +256,28 @@ def generate(seed, cases):
             "seed": seed,
             "cases": cases,
         },
+        "unsignedWadSameUnit": unsigned_same_unit_vectors(rng, cases, WAD),
+        "unsignedRaySameUnit": unsigned_same_unit_vectors(rng, cases, RAY),
+        "unsignedRadSameUnit": unsigned_same_unit_vectors(rng, cases, RAD),
         "unsignedWadMul": unsigned_mul_vectors(rng, cases, WAD),
         "unsignedWadDiv": unsigned_div_vectors(rng, cases, WAD),
         "unsignedRayMul": unsigned_mul_vectors(rng, cases, RAY),
         "unsignedRayDiv": unsigned_div_vectors(rng, cases, RAY),
         "unsignedWadRayMul": unsigned_wad_ray_mul_vectors(rng, cases),
         "unsignedRadRayDiv": unsigned_rad_ray_div_vectors(rng, cases),
+        "unsignedRadWadDiv": unsigned_rad_wad_div_vectors(rng, cases),
+        "unsignedConversions": unsigned_conversion_vectors(rng, cases),
+        "signedWadSameUnit": signed_same_unit_vectors(rng, cases, WAD),
+        "signedRaySameUnit": signed_same_unit_vectors(rng, cases, RAY),
+        "signedRadSameUnit": signed_same_unit_vectors(rng, cases, RAD),
         "signedWadMul": signed_mul_vectors(rng, cases, WAD),
         "signedWadDiv": signed_div_vectors(rng, cases, WAD),
         "signedRayMul": signed_mul_vectors(rng, cases, RAY),
         "signedRayDiv": signed_div_vectors(rng, cases, RAY),
+        "signedWadRayMul": signed_wad_ray_mul_vectors(rng, cases),
+        "signedRadRayDiv": signed_rad_ray_div_vectors(rng, cases),
+        "signedRadWadDiv": signed_rad_wad_div_vectors(rng, cases),
+        "signedConversions": signed_conversion_vectors(rng, cases),
     }
 
 

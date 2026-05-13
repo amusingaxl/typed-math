@@ -16,17 +16,7 @@ import {
     WAD,
     WAD_TO_RAD,
     WAD_TO_RAY,
-    Wad,
-    floorRay,
-    truncSignedRay,
-    truncSignedWad,
-    floorWad,
-    toRad,
-    toRay,
-    toSignedRad,
-    toSignedRay,
-    toSignedWad,
-    toWad
+    Wad
 } from "../src/TypedMath.sol";
 
 contract TypedMathFuzzTest is Test {
@@ -132,15 +122,15 @@ contract TypedMathFuzzTest is Test {
         Ray dustyRay = Ray.wrap(value * WAD_TO_RAY + dust);
         Rad dustyRad = Rad.wrap(value * WAD_TO_RAD + dust);
 
-        assertEq(Ray.unwrap(toRay(wad)), value * WAD_TO_RAY, "wad to ray");
-        assertEq(Rad.unwrap(toRad(wad)), value * WAD_TO_RAD, "wad to rad");
-        assertEq(Wad.unwrap(toWad(exactRay)), value, "ray to wad exact");
-        assertEq(Wad.unwrap(toWad(exactRad)), value, "rad to wad exact");
-        assertEq(Ray.unwrap(toRay(Rad.wrap(value * 1e18))), value, "rad to ray exact");
+        assertEq(Ray.unwrap(TypedMath.toRay(wad)), value * WAD_TO_RAY, "wad to ray");
+        assertEq(Rad.unwrap(TypedMath.toRad(wad)), value * WAD_TO_RAD, "wad to rad");
+        assertEq(Wad.unwrap(TypedMath.toWad(exactRay)), value, "ray to wad exact");
+        assertEq(Wad.unwrap(TypedMath.toWad(exactRad)), value, "rad to wad exact");
+        assertEq(Ray.unwrap(TypedMath.toRay(Rad.wrap(value * 1e18))), value, "rad to ray exact");
 
-        assertEq(Wad.unwrap(floorWad(dustyRay)), value, "floor ray to wad");
-        assertEq(Wad.unwrap(floorWad(dustyRad)), value, "floor rad to wad");
-        assertEq(Ray.unwrap(floorRay(Rad.wrap(value * 1e18 + dust))), value, "floor rad to ray");
+        assertEq(Wad.unwrap(TypedMath.truncWad(dustyRay)), value, "trunc ray to wad");
+        assertEq(Wad.unwrap(TypedMath.truncWad(dustyRad)), value, "trunc rad to wad");
+        assertEq(Ray.unwrap(TypedMath.truncRay(Rad.wrap(value * 1e18 + dust))), value, "trunc rad to ray");
     }
 
     function testFuzzUnsignedExactConversionsRejectPrecisionLoss(uint256 valueRaw, uint256 dustRaw) public {
@@ -328,24 +318,26 @@ contract TypedMathFuzzTest is Test {
         SignedRay dustyRay = SignedRay.wrap(value * int256(WAD_TO_RAY) + dust);
         SignedRad dustyRad = SignedRad.wrap(value * int256(WAD_TO_RAD) + dust);
 
-        assertEq(SignedRay.unwrap(toSignedRay(wad)), value * int256(WAD_TO_RAY), "signed wad to ray");
-        assertEq(SignedRad.unwrap(toSignedRad(wad)), value * int256(WAD_TO_RAD), "signed wad to rad");
-        assertEq(SignedWad.unwrap(toSignedWad(exactRay)), value, "signed ray to wad exact");
-        assertEq(SignedWad.unwrap(toSignedWad(exactRad)), value, "signed rad to wad exact");
-        assertEq(SignedRay.unwrap(toSignedRay(SignedRad.wrap(value * 1e18))), value, "signed rad to ray exact");
+        assertEq(SignedRay.unwrap(TypedMath.toSignedRay(wad)), value * int256(WAD_TO_RAY), "signed wad to ray");
+        assertEq(SignedRad.unwrap(TypedMath.toSignedRad(wad)), value * int256(WAD_TO_RAD), "signed wad to rad");
+        assertEq(SignedWad.unwrap(TypedMath.toSignedWad(exactRay)), value, "signed ray to wad exact");
+        assertEq(SignedWad.unwrap(TypedMath.toSignedWad(exactRad)), value, "signed rad to wad exact");
+        assertEq(
+            SignedRay.unwrap(TypedMath.toSignedRay(SignedRad.wrap(value * 1e18))), value, "signed rad to ray exact"
+        );
 
         assertEq(
-            SignedWad.unwrap(truncSignedWad(dustyRay)),
+            SignedWad.unwrap(TypedMath.truncSignedWad(dustyRay)),
             (value * int256(WAD_TO_RAY) + dust) / int256(WAD_TO_RAY),
             "trunc signed ray to wad"
         );
         assertEq(
-            SignedWad.unwrap(truncSignedWad(dustyRad)),
+            SignedWad.unwrap(TypedMath.truncSignedWad(dustyRad)),
             (value * int256(WAD_TO_RAD) + dust) / int256(WAD_TO_RAD),
             "trunc signed rad to wad"
         );
         assertEq(
-            SignedRay.unwrap(truncSignedRay(SignedRad.wrap(value * 1e18 + dust))),
+            SignedRay.unwrap(TypedMath.truncSignedRay(SignedRad.wrap(value * 1e18 + dust))),
             (value * 1e18 + dust) / 1e18,
             "trunc signed rad to ray"
         );
@@ -378,9 +370,9 @@ contract TypedMathFuzzTest is Test {
         Ray ray = Ray.wrap(value);
         Rad rad = Rad.wrap(value);
 
-        assertEq(Wad.unwrap(toWad(toSignedWad(wad))), value, "wad signed round trip");
-        assertEq(Ray.unwrap(toRay(toSignedRay(ray))), value, "ray signed round trip");
-        assertEq(Rad.unwrap(toRad(toSignedRad(rad))), value, "rad signed round trip");
+        assertEq(Wad.unwrap(TypedMath.toWad(TypedMath.toSignedWad(wad))), value, "wad signed round trip");
+        assertEq(Ray.unwrap(TypedMath.toRay(TypedMath.toSignedRay(ray))), value, "ray signed round trip");
+        assertEq(Rad.unwrap(TypedMath.toRad(TypedMath.toSignedRad(rad))), value, "rad signed round trip");
     }
 
     function testFuzzSignedComparisons(int256 xRaw, int256 yRaw) public pure {
@@ -443,27 +435,27 @@ contract TypedMathFuzzTest is Test {
     }
 
     function toWadFromRay(Ray x) external pure returns (Wad) {
-        return toWad(x);
+        return TypedMath.toWad(x);
     }
 
     function toRayFromRad(Rad x) external pure returns (Ray) {
-        return toRay(x);
+        return TypedMath.toRay(x);
     }
 
     function toWadFromRad(Rad x) external pure returns (Wad) {
-        return toWad(x);
+        return TypedMath.toWad(x);
     }
 
     function toSignedWadFromRay(SignedRay x) external pure returns (SignedWad) {
-        return toSignedWad(x);
+        return TypedMath.toSignedWad(x);
     }
 
     function toSignedRayFromRad(SignedRad x) external pure returns (SignedRay) {
-        return toSignedRay(x);
+        return TypedMath.toSignedRay(x);
     }
 
     function toSignedWadFromRad(SignedRad x) external pure returns (SignedWad) {
-        return toSignedWad(x);
+        return TypedMath.toSignedWad(x);
     }
 
     function divWadByZero(Wad x) external pure returns (Wad) {
