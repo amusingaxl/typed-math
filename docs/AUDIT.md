@@ -5,18 +5,18 @@ This repository treats `docs/SEMANTICS.md` as the normative specification for
 
 ## Compatibility Claims
 
-Typed Math is a spiritual successor to DS-Math, not a drop-in replacement. The
-DS-Math-compatible subset is limited to unsigned same-unit wad/ray multiplication
-and division:
+Typed Math is a spiritual successor to DS-Math, not a drop-in replacement. Its
+DS-Math-compatible claims are formula-level claims for unsigned factor/ray
+multiplication and division:
 
-- `Wad * Wad`, equivalent to DS-Math `wmul`;
-- `Wad / Wad`, equivalent to DS-Math `wdiv`;
+- `WadFactor * WadFactor`, equivalent to DS-Math `wmul`;
+- `WadFactor / WadFactor`, equivalent to DS-Math `wdiv`;
 - `Ray * Ray`, equivalent to DS-Math `rmul`;
 - `Ray / Ray`, equivalent to DS-Math `rdiv`.
 
-Everything else is a Typed Math extension: `Rad`, cross-unit helpers, unsigned
-`divUp` helpers, same-unit `min`/`max` helpers, conversion helpers, and global
-member syntax.
+Everything else is a Typed Math extension: `Wad`, `Rad`, amount-by-factor
+helpers, wad quantity-ratio helpers, cross-unit helpers, unsigned `wdivUp` / `rdivUp` / `divUp` helpers,
+same-unit `min`/`max` helpers, conversion helpers, and global member syntax.
 
 ## Required Local Checks
 

@@ -2,32 +2,35 @@
 pragma solidity ^0.8.30;
 
 /// @title TypedMath
-/// @notice Strongly typed DS-Math-successor fixed-point math for wad, ray, and rad units.
-/// @dev Same-unit arithmetic is exposed through global operators. Cross-unit arithmetic
-/// uses `TypedMath.mul(...)` / `TypedMath.div(...)` or member-style helpers such as
-/// `wad.mul(ray)` and `rad.div(wad)` because Solidity operator overloads require the
-/// second operand and return type to match the left-hand user-defined value type.
-/// @custom:ds-math-compatible Unsigned `Wad * Wad`, `Wad / Wad`, `Ray * Ray`, and
-/// `Ray / Ray` use the same half-up formulas as DS-Math `wmul`, `wdiv`, `rmul`,
-/// and `rdiv`.
-/// @custom:typed-math-extension `Rad`, cross-unit helpers, unsigned `divUp`
-/// helpers, same-unit `min`/`max` helpers, member-style helpers, and conversion
-/// helpers are Typed Math extensions and should not be treated as DS-Math
-/// behavior by implication.
+/// @notice Dimension-aware, strongly typed DS-Math-successor fixed-point math.
+/// @dev Same-unit addition, subtraction, and comparisons are exposed through
+/// global operators. Mixed-dimension arithmetic uses `TypedMath` functions or
+/// member-style helpers because Solidity operator overloads cannot bind mixed
+/// user-defined value types.
+/// @custom:ds-math-compatible Unsigned `WadFactor * WadFactor`,
+/// `WadFactor / WadFactor`, `Ray * Ray`, and `Ray / Ray` use the same half-up
+/// formulas as DS-Math `wmul`, `wdiv`, `rmul`, and `rdiv`.
+/// @custom:typed-math-extension `Rad`, cross-unit helpers, unsigned `wdivUp`,
+/// `rdivUp`, and cross-unit `divUp` helpers, same-unit `min`/`max`, `WadFactor`,
+/// member-style helpers,
+/// and conversion helpers are Typed Math extensions and should not be treated
+/// as DS-Math behavior by implication.
 /// @custom:overflow Solidity checked arithmetic is used throughout. Overflow and
 /// underflow revert with Solidity panic errors unless a function documents a custom
 /// error.
-/// @custom:rounding Fixed-point wad/ray same-unit multiplication and division
-/// round half up. Cross-unit `rad / wad|ray` divisions truncate toward zero.
-/// `divUp` helpers round up toward positive infinity.
+/// @custom:rounding Fixed-point factor/ray multiplication and division round
+/// half up. Cross-unit `rad / wad|ray` divisions truncate toward zero. `wdivUp`,
+/// `rdivUp`, and cross-unit `divUp` helpers round up toward positive infinity.
 /// @custom:conversions Exact narrowing conversions revert with `PrecisionLoss`.
 /// Intentional lossy narrowing conversions use `truncWad` or `truncRay`.
 
-/// @notice Unsigned wad value scaled by 10**18.
+/// @notice Unsigned wad quantity scaled by 10**18.
 type Wad is uint256;
-/// @notice Unsigned ray value scaled by 10**27.
+/// @notice Unsigned dimensionless wad-scale factor, scaled by 10**18.
+type WadFactor is uint256;
+/// @notice Unsigned ray rate, index, or price factor scaled by 10**27.
 type Ray is uint256;
-/// @notice Unsigned rad value scaled by 10**45.
+/// @notice Unsigned rad internal accounting quantity scaled by 10**45.
 type Rad is uint256;
 
 uint256 constant WAD = 10 ** 18;
@@ -44,83 +47,17 @@ error DivisionByZero();
 error PrecisionLoss();
 
 /// @notice Namespaced arithmetic, comparison, and conversion helpers for typed math.
-/// @dev Same-unit arithmetic can be called as `TypedMath.mul(wad, wad)` or `wad.mul(wad)`.
-/// Cross-unit arithmetic can be called as `TypedMath.mul(wad, ray)` or through
-/// global member syntax as `wad.mul(ray)`.
+/// @dev Same-scale values can still have different dimensions. Quantity
+/// multiplication and division use explicit factor or ratio helpers.
 library TypedMath {
     /// @notice Adds two wad values.
     function add(Wad x, Wad y) internal pure returns (Wad) {
         return Wad.wrap(Wad.unwrap(x) + Wad.unwrap(y));
     }
 
-    /// @notice Subtracts one wad value from another.
-    function sub(Wad x, Wad y) internal pure returns (Wad) {
-        return Wad.wrap(Wad.unwrap(x) - Wad.unwrap(y));
-    }
-
-    /// @notice Multiplies two wad values using MakerDAO half-up rounding.
-    /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
-    function mul(Wad x, Wad y) internal pure returns (Wad) {
-        return Wad.wrap((Wad.unwrap(x) * Wad.unwrap(y) + WAD / 2) / WAD);
-    }
-
-    /// @notice Divides one wad value by another using MakerDAO half-up rounding.
-    /// @dev Equivalent to `(x * WAD + y / 2) / y`.
-    function div(Wad x, Wad y) internal pure returns (Wad) {
-        uint256 yRaw = Wad.unwrap(y);
-        if (yRaw == 0) revert DivisionByZero();
-        return Wad.wrap((Wad.unwrap(x) * WAD + yRaw / 2) / yRaw);
-    }
-
-    /// @notice Divides one wad value by another, rounding up toward positive infinity.
-    /// @dev Equivalent to `ceil((x * WAD) / y)`.
-    function divUp(Wad x, Wad y) internal pure returns (Wad) {
-        return Wad.wrap(_ceilDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
-    }
-
-    /// @notice Returns the smaller of two wad values.
-    function min(Wad x, Wad y) internal pure returns (Wad) {
-        return Wad.unwrap(x) <= Wad.unwrap(y) ? x : y;
-    }
-
-    /// @notice Returns the larger of two wad values.
-    function max(Wad x, Wad y) internal pure returns (Wad) {
-        return Wad.unwrap(x) >= Wad.unwrap(y) ? x : y;
-    }
-
-    /// @notice Returns true when two wad values have the same raw value.
-    function eq(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) == Wad.unwrap(y);
-    }
-
-    /// @notice Returns true when two wad values have different raw values.
-    function neq(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) != Wad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is less than `y`.
-    function lt(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) < Wad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is less than or equal to `y`.
-    function lte(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) <= Wad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than `y`.
-    function gt(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) > Wad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than or equal to `y`.
-    function gte(Wad x, Wad y) internal pure returns (bool) {
-        return Wad.unwrap(x) >= Wad.unwrap(y);
-    }
-
-    /// @notice Multiplies a wad by a ray and returns a rad using raw integer multiplication.
-    function mul(Wad x, Ray y) internal pure returns (Rad) {
-        return Rad.wrap(Wad.unwrap(x) * Ray.unwrap(y));
+    /// @notice Adds two wad factors.
+    function add(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(WadFactor.unwrap(x) + WadFactor.unwrap(y));
     }
 
     /// @notice Adds two ray values.
@@ -128,79 +65,24 @@ library TypedMath {
         return Ray.wrap(Ray.unwrap(x) + Ray.unwrap(y));
     }
 
-    /// @notice Subtracts one ray value from another.
-    function sub(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap(Ray.unwrap(x) - Ray.unwrap(y));
-    }
-
-    /// @notice Multiplies two ray values using MakerDAO half-up rounding.
-    /// @dev Equivalent to `(x * y + RAY / 2) / RAY`.
-    function mul(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap((Ray.unwrap(x) * Ray.unwrap(y) + RAY / 2) / RAY);
-    }
-
-    /// @notice Divides one ray value by another using MakerDAO half-up rounding.
-    /// @dev Equivalent to `(x * RAY + y / 2) / y`.
-    function div(Ray x, Ray y) internal pure returns (Ray) {
-        uint256 yRaw = Ray.unwrap(y);
-        if (yRaw == 0) revert DivisionByZero();
-        return Ray.wrap((Ray.unwrap(x) * RAY + yRaw / 2) / yRaw);
-    }
-
-    /// @notice Divides one ray value by another, rounding up toward positive infinity.
-    /// @dev Equivalent to `ceil((x * RAY) / y)`.
-    function divUp(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap(_ceilDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
-    }
-
-    /// @notice Returns the smaller of two ray values.
-    function min(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.unwrap(x) <= Ray.unwrap(y) ? x : y;
-    }
-
-    /// @notice Returns the larger of two ray values.
-    function max(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.unwrap(x) >= Ray.unwrap(y) ? x : y;
-    }
-
-    /// @notice Returns true when two ray values have the same raw value.
-    function eq(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) == Ray.unwrap(y);
-    }
-
-    /// @notice Returns true when two ray values have different raw values.
-    function neq(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) != Ray.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is less than `y`.
-    function lt(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) < Ray.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is less than or equal to `y`.
-    function lte(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) <= Ray.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than `y`.
-    function gt(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) > Ray.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than or equal to `y`.
-    function gte(Ray x, Ray y) internal pure returns (bool) {
-        return Ray.unwrap(x) >= Ray.unwrap(y);
-    }
-
-    /// @notice Multiplies a ray by a wad and returns a rad using raw integer multiplication.
-    function mul(Ray x, Wad y) internal pure returns (Rad) {
-        return Rad.wrap(Ray.unwrap(x) * Wad.unwrap(y));
-    }
-
     /// @notice Adds two rad values.
     function add(Rad x, Rad y) internal pure returns (Rad) {
         return Rad.wrap(Rad.unwrap(x) + Rad.unwrap(y));
+    }
+
+    /// @notice Subtracts one wad value from another.
+    function sub(Wad x, Wad y) internal pure returns (Wad) {
+        return Wad.wrap(Wad.unwrap(x) - Wad.unwrap(y));
+    }
+
+    /// @notice Subtracts one wad factor from another.
+    function sub(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(WadFactor.unwrap(x) - WadFactor.unwrap(y));
+    }
+
+    /// @notice Subtracts one ray value from another.
+    function sub(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(Ray.unwrap(x) - Ray.unwrap(y));
     }
 
     /// @notice Subtracts one rad value from another.
@@ -208,44 +90,38 @@ library TypedMath {
         return Rad.wrap(Rad.unwrap(x) - Rad.unwrap(y));
     }
 
-    /// @notice Returns the smaller of two rad values.
-    function min(Rad x, Rad y) internal pure returns (Rad) {
-        return Rad.unwrap(x) <= Rad.unwrap(y) ? x : y;
+    /// @notice Multiplies a wad by a ray and returns a rad using raw integer multiplication.
+    function mul(Wad x, Ray y) internal pure returns (Rad) {
+        return Rad.wrap(Wad.unwrap(x) * Ray.unwrap(y));
     }
 
-    /// @notice Returns the larger of two rad values.
-    function max(Rad x, Rad y) internal pure returns (Rad) {
-        return Rad.unwrap(x) >= Rad.unwrap(y) ? x : y;
+    /// @notice Multiplies a ray by a wad and returns a rad using raw integer multiplication.
+    function mul(Ray x, Wad y) internal pure returns (Rad) {
+        return Rad.wrap(Ray.unwrap(x) * Wad.unwrap(y));
     }
 
-    /// @notice Returns true when two rad values have the same raw value.
-    function eq(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) == Rad.unwrap(y);
+    /// @notice Multiplies a wad quantity by a wad factor using MakerDAO wmul half-up rounding.
+    /// @dev Equivalent to `(x * factor + WAD / 2) / WAD`.
+    function wmul(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(_roundDiv(Wad.unwrap(x) * WadFactor.unwrap(factor), WAD));
     }
 
-    /// @notice Returns true when two rad values have different raw values.
-    function neq(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) != Rad.unwrap(y);
+    /// @notice Multiplies a wad factor by a wad quantity using MakerDAO wmul half-up rounding.
+    /// @dev Equivalent to `(factor * x + WAD / 2) / WAD`.
+    function wmul(WadFactor factor, Wad x) internal pure returns (Wad) {
+        return Wad.wrap(_roundDiv(WadFactor.unwrap(factor) * Wad.unwrap(x), WAD));
     }
 
-    /// @notice Returns true when `x` is less than `y`.
-    function lt(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) < Rad.unwrap(y);
+    /// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
+    /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
+    function wmul(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
     }
 
-    /// @notice Returns true when `x` is less than or equal to `y`.
-    function lte(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) <= Rad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than `y`.
-    function gt(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) > Rad.unwrap(y);
-    }
-
-    /// @notice Returns true when `x` is greater than or equal to `y`.
-    function gte(Rad x, Rad y) internal pure returns (bool) {
-        return Rad.unwrap(x) >= Rad.unwrap(y);
+    /// @notice Multiplies two ray values using MakerDAO rmul half-up rounding.
+    /// @dev Equivalent to `(x * y + RAY / 2) / RAY`.
+    function rmul(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(_roundDiv(Ray.unwrap(x) * Ray.unwrap(y), RAY));
     }
 
     /// @notice Divides a rad by a ray and returns a wad using raw integer division.
@@ -255,11 +131,6 @@ library TypedMath {
         return Wad.wrap(Rad.unwrap(x) / yRaw);
     }
 
-    /// @notice Divides a rad by a ray and returns a wad, rounding up toward positive infinity.
-    function divUp(Rad x, Ray y) internal pure returns (Wad) {
-        return Wad.wrap(_ceilDiv(Rad.unwrap(x), Ray.unwrap(y)));
-    }
-
     /// @notice Divides a rad by a wad and returns a ray using raw integer division.
     function div(Rad x, Wad y) internal pure returns (Ray) {
         uint256 yRaw = Wad.unwrap(y);
@@ -267,9 +138,62 @@ library TypedMath {
         return Ray.wrap(Rad.unwrap(x) / yRaw);
     }
 
+    /// @notice Divides one wad quantity by another using MakerDAO wdiv half-up rounding and returns a wad factor.
+    /// @dev Equivalent to `(x * WAD + y / 2) / y`.
+    function wdiv(Wad x, Wad y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_roundDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+    }
+
+    /// @notice Divides a wad quantity by a wad factor using MakerDAO wdiv half-up rounding.
+    /// @dev Equivalent to `(x * WAD + factor / 2) / factor`.
+    function wdiv(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(_roundDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+    }
+
+    /// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
+    /// @dev Equivalent to `(x * WAD + y / 2) / y`.
+    function wdiv(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+    }
+
+    /// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
+    /// @dev Equivalent to `(x * RAY + y / 2) / y`.
+    function rdiv(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(_roundDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
+    }
+
+    /// @notice Divides a rad by a ray and returns a wad, rounding up toward positive infinity.
+    function divUp(Rad x, Ray y) internal pure returns (Wad) {
+        return Wad.wrap(_ceilDiv(Rad.unwrap(x), Ray.unwrap(y)));
+    }
+
     /// @notice Divides a rad by a wad and returns a ray, rounding up toward positive infinity.
     function divUp(Rad x, Wad y) internal pure returns (Ray) {
         return Ray.wrap(_ceilDiv(Rad.unwrap(x), Wad.unwrap(y)));
+    }
+
+    /// @notice Divides one wad quantity by another and returns a wad factor, rounding up.
+    /// @dev Equivalent to `ceil((x * WAD) / y)`.
+    function wdivUp(Wad x, Wad y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_ceilDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+    }
+
+    /// @notice Divides a wad quantity by a wad factor, rounding up.
+    /// @dev Equivalent to `ceil((x * WAD) / factor)`.
+    function wdivUp(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(_ceilDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+    }
+
+    /// @notice Divides one wad factor by another, rounding up.
+    /// @dev Equivalent to `ceil((x * WAD) / y)`.
+    function wdivUp(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_ceilDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+    }
+
+    /// @notice Divides one ray value by another, rounding up toward positive infinity.
+    /// @dev Equivalent to `ceil((x * RAY) / y)`.
+    function rdivUp(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(_ceilDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
     }
 
     /// @notice Converts an unscaled unsigned integer to wad by multiplying by 10**18.
@@ -291,6 +215,11 @@ library TypedMath {
         uint256 xRaw = Rad.unwrap(x);
         if (xRaw % WAD_TO_RAD != 0) revert PrecisionLoss();
         return Wad.wrap(xRaw / WAD_TO_RAD);
+    }
+
+    /// @notice Explicitly treats a wad factor as a wad quantity without rescaling.
+    function toWad(WadFactor x) internal pure returns (Wad) {
+        return Wad.wrap(WadFactor.unwrap(x));
     }
 
     /// @notice Converts an unscaled unsigned integer to ray by multiplying by 10**27.
@@ -341,6 +270,195 @@ library TypedMath {
         return Ray.wrap(Rad.unwrap(x) / RAY_TO_RAD);
     }
 
+    /// @notice Converts an unscaled unsigned integer to a wad factor.
+    /// @dev `toWadFactor(1)` represents 100%.
+    function toWadFactor(uint256 x) internal pure returns (WadFactor) {
+        return WadFactor.wrap(x * WAD);
+    }
+
+    /// @notice Converts a fraction to a wad factor using half-up rounding.
+    /// @dev `toWadFactor(1, 100)` represents 1%.
+    function toWadFactor(uint256 numerator, uint256 denominator) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_roundDiv(numerator * WAD, denominator));
+    }
+
+    /// @notice Explicitly treats a wad quantity as a wad factor without rescaling.
+    function toWadFactor(Wad x) internal pure returns (WadFactor) {
+        return WadFactor.wrap(Wad.unwrap(x));
+    }
+
+    /// @notice Converts a whole percentage to a wad factor.
+    /// @dev `pctToWadFactor(5)` represents 5%.
+    function pctToWadFactor(uint256 pct) internal pure returns (WadFactor) {
+        return toWadFactor(pct, 100);
+    }
+
+    /// @notice Converts basis points to a wad factor.
+    /// @dev Write raw bps with two-decimal notation; `bpsToWadFactor(1_00)` represents 1%.
+    function bpsToWadFactor(uint256 bps) internal pure returns (WadFactor) {
+        return toWadFactor(bps, 100_00);
+    }
+
+    /// @notice Returns the smaller of two wad values.
+    function min(Wad x, Wad y) internal pure returns (Wad) {
+        return Wad.unwrap(x) <= Wad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the smaller of two wad factors.
+    function min(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.unwrap(x) <= WadFactor.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the smaller of two ray values.
+    function min(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.unwrap(x) <= Ray.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the smaller of two rad values.
+    function min(Rad x, Rad y) internal pure returns (Rad) {
+        return Rad.unwrap(x) <= Rad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two wad values.
+    function max(Wad x, Wad y) internal pure returns (Wad) {
+        return Wad.unwrap(x) >= Wad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two wad factors.
+    function max(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.unwrap(x) >= WadFactor.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two ray values.
+    function max(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.unwrap(x) >= Ray.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two rad values.
+    function max(Rad x, Rad y) internal pure returns (Rad) {
+        return Rad.unwrap(x) >= Rad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns true when two wad values have the same raw value.
+    function eq(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) == Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when two wad factors have the same raw value.
+    function eq(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) == WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when two ray values have the same raw value.
+    function eq(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) == Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when two rad values have the same raw value.
+    function eq(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) == Rad.unwrap(y);
+    }
+
+    /// @notice Returns true when two wad values have different raw values.
+    function neq(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) != Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when two wad factors have different raw values.
+    function neq(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) != WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when two ray values have different raw values.
+    function neq(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) != Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when two rad values have different raw values.
+    function neq(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) != Rad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than `y`.
+    function lt(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) < Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than `y`.
+    function lt(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) < WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than `y`.
+    function lt(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) < Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than `y`.
+    function lt(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) < Rad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than or equal to `y`.
+    function lte(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) <= Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than or equal to `y`.
+    function lte(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) <= WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than or equal to `y`.
+    function lte(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) <= Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is less than or equal to `y`.
+    function lte(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) <= Rad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than `y`.
+    function gt(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) > Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than `y`.
+    function gt(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) > WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than `y`.
+    function gt(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) > Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than `y`.
+    function gt(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) > Rad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than or equal to `y`.
+    function gte(Wad x, Wad y) internal pure returns (bool) {
+        return Wad.unwrap(x) >= Wad.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than or equal to `y`.
+    function gte(WadFactor x, WadFactor y) internal pure returns (bool) {
+        return WadFactor.unwrap(x) >= WadFactor.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than or equal to `y`.
+    function gte(Ray x, Ray y) internal pure returns (bool) {
+        return Ray.unwrap(x) >= Ray.unwrap(y);
+    }
+
+    /// @notice Returns true when `x` is greater than or equal to `y`.
+    function gte(Rad x, Rad y) internal pure returns (bool) {
+        return Rad.unwrap(x) >= Rad.unwrap(y);
+    }
+
     /// @dev Divides unsigned integers, rounding up.
     function _ceilDiv(uint256 numerator, uint256 denominator) private pure returns (uint256) {
         if (denominator == 0) revert DivisionByZero();
@@ -348,6 +466,13 @@ library TypedMath {
         uint256 quotient = numerator / denominator;
         uint256 remainder = numerator % denominator;
         return remainder == 0 ? quotient : quotient + 1;
+    }
+
+    /// @dev Divides unsigned integers, rounding half up.
+    function _roundDiv(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+        if (denominator == 0) revert DivisionByZero();
+
+        return (numerator + denominator / 2) / denominator;
     }
 }
 
@@ -361,18 +486,6 @@ function addWad(Wad x, Wad y) pure returns (Wad) {
 /// @dev Solidity operator-overload shim for `Wad - Wad`; implementation lives in `TypedMath`.
 function subWad(Wad x, Wad y) pure returns (Wad) {
     return TypedMath.sub(x, y);
-}
-
-/// @notice Multiplies two wad values using MakerDAO half-up rounding.
-/// @dev Solidity operator-overload shim for `Wad * Wad`; implementation lives in `TypedMath`.
-function mulWad(Wad x, Wad y) pure returns (Wad) {
-    return TypedMath.mul(x, y);
-}
-
-/// @notice Divides one wad value by another using MakerDAO half-up rounding.
-/// @dev Solidity operator-overload shim for `Wad / Wad`; implementation lives in `TypedMath`.
-function divWad(Wad x, Wad y) pure returns (Wad) {
-    return TypedMath.div(x, y);
 }
 
 /// @notice Returns true when two wad values have the same raw value.
@@ -411,6 +524,66 @@ function gteWad(Wad x, Wad y) pure returns (bool) {
     return TypedMath.gte(x, y);
 }
 
+/// @notice Adds two wad factors.
+/// @dev Solidity operator-overload shim for `WadFactor + WadFactor`; implementation lives in `TypedMath`.
+function addWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.add(x, y);
+}
+
+/// @notice Subtracts one wad factor from another.
+/// @dev Solidity operator-overload shim for `WadFactor - WadFactor`; implementation lives in `TypedMath`.
+function subWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.sub(x, y);
+}
+
+/// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
+/// @dev Solidity operator-overload shim for `WadFactor * WadFactor`; implementation lives in `TypedMath`.
+function wmulWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.wmul(x, y);
+}
+
+/// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
+/// @dev Solidity operator-overload shim for `WadFactor / WadFactor`; implementation lives in `TypedMath`.
+function wdivWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.wdiv(x, y);
+}
+
+/// @notice Returns true when two wad factors have the same raw value.
+/// @dev Solidity operator-overload shim for `WadFactor == WadFactor`; implementation lives in `TypedMath`.
+function eqWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.eq(x, y);
+}
+
+/// @notice Returns true when two wad factors have different raw values.
+/// @dev Solidity operator-overload shim for `WadFactor != WadFactor`; implementation lives in `TypedMath`.
+function neqWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.neq(x, y);
+}
+
+/// @notice Returns true when `x` is less than `y`.
+/// @dev Solidity operator-overload shim for `WadFactor < WadFactor`; implementation lives in `TypedMath`.
+function ltWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.lt(x, y);
+}
+
+/// @notice Returns true when `x` is less than or equal to `y`.
+/// @dev Solidity operator-overload shim for `WadFactor <= WadFactor`; implementation lives in `TypedMath`.
+function lteWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.lte(x, y);
+}
+
+/// @notice Returns true when `x` is greater than `y`.
+/// @dev Solidity operator-overload shim for `WadFactor > WadFactor`; implementation lives in `TypedMath`.
+function gtWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.gt(x, y);
+}
+
+/// @notice Returns true when `x` is greater than or equal to `y`.
+/// @dev Solidity operator-overload shim for `WadFactor >= WadFactor`; implementation lives in `TypedMath`.
+function gteWadFactor(WadFactor x, WadFactor y) pure returns (bool) {
+    return TypedMath.gte(x, y);
+}
+
 /// @notice Adds two ray values.
 /// @dev Solidity operator-overload shim for `Ray + Ray`; implementation lives in `TypedMath`.
 function addRay(Ray x, Ray y) pure returns (Ray) {
@@ -423,16 +596,16 @@ function subRay(Ray x, Ray y) pure returns (Ray) {
     return TypedMath.sub(x, y);
 }
 
-/// @notice Multiplies two ray values using MakerDAO half-up rounding.
+/// @notice Multiplies two ray values using MakerDAO rmul half-up rounding.
 /// @dev Solidity operator-overload shim for `Ray * Ray`; implementation lives in `TypedMath`.
-function mulRay(Ray x, Ray y) pure returns (Ray) {
-    return TypedMath.mul(x, y);
+function rmulRay(Ray x, Ray y) pure returns (Ray) {
+    return TypedMath.rmul(x, y);
 }
 
-/// @notice Divides one ray value by another using MakerDAO half-up rounding.
+/// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
 /// @dev Solidity operator-overload shim for `Ray / Ray`; implementation lives in `TypedMath`.
-function divRay(Ray x, Ray y) pure returns (Ray) {
-    return TypedMath.div(x, y);
+function rdivRay(Ray x, Ray y) pure returns (Ray) {
+    return TypedMath.rdiv(x, y);
 }
 
 /// @notice Returns true when two ray values have the same raw value.
@@ -523,8 +696,6 @@ function gteRad(Rad x, Rad y) pure returns (bool) {
 using {
     addWad as +,
     subWad as -,
-    mulWad as *,
-    divWad as /,
     eqWad as ==,
     neqWad as !=,
     ltWad as <,
@@ -533,15 +704,32 @@ using {
     gteWad as >=
 } for Wad global;
 
-/// @notice Enables `wad.add(wad)`, `wad.sub(wad)`, `wad.mul(wad)`, `wad.div(wad)`, `wad.divUp(wad)`, `wad.min(wad)`, `wad.max(wad)`, and `wad.mul(ray)`.
+/// @notice Enables member-style helpers for `Wad`.
 using TypedMath for Wad global;
+
+/// @notice Enables arithmetic and comparison operators for `WadFactor` globally.
+using {
+    addWadFactor as +,
+    subWadFactor as -,
+    wmulWadFactor as *,
+    wdivWadFactor as /,
+    eqWadFactor as ==,
+    neqWadFactor as !=,
+    ltWadFactor as <,
+    lteWadFactor as <=,
+    gtWadFactor as >,
+    gteWadFactor as >=
+} for WadFactor global;
+
+/// @notice Enables member-style helpers for `WadFactor`.
+using TypedMath for WadFactor global;
 
 /// @notice Enables arithmetic and comparison operators for `Ray` globally.
 using {
     addRay as +,
     subRay as -,
-    mulRay as *,
-    divRay as /,
+    rmulRay as *,
+    rdivRay as /,
     eqRay as ==,
     neqRay as !=,
     ltRay as <,
@@ -550,7 +738,7 @@ using {
     gteRay as >=
 } for Ray global;
 
-/// @notice Enables `ray.add(ray)`, `ray.sub(ray)`, `ray.mul(ray)`, `ray.div(ray)`, `ray.divUp(ray)`, `ray.min(ray)`, `ray.max(ray)`, and `ray.mul(wad)`.
+/// @notice Enables `ray.add(ray)`, `ray.sub(ray)`, `ray.rmul(ray)`, `ray.rdiv(ray)`, `ray.rdivUp(ray)`, `ray.min(ray)`, `ray.max(ray)`, and `ray.mul(wad)`.
 using TypedMath for Ray global;
 
 /// @notice Enables arithmetic and comparison operators for `Rad` globally.

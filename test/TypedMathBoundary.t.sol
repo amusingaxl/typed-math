@@ -3,23 +3,23 @@ pragma solidity ^0.8.30;
 
 import {Test, stdError} from "forge-std/Test.sol";
 
-import {Rad, Ray, TypedMath, RAY, RAY_TO_RAD, WAD, WAD_TO_RAD, WAD_TO_RAY, Wad} from "../src/TypedMath.sol";
+import {Rad, Ray, TypedMath, RAY, RAY_TO_RAD, WAD, WAD_TO_RAD, WAD_TO_RAY, Wad, WadFactor} from "../src/TypedMath.sol";
 
 contract TypedMathBoundaryTest is Test {
-    function testWadMulMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
+    function testWadFactorMulMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
         uint256 x = type(uint256).max - WAD / 2;
 
-        assertEq(Wad.unwrap(Wad.wrap(x) * Wad.wrap(1)), type(uint256).max / WAD, "max wad mul");
+        assertEq(WadFactor.unwrap(WadFactor.wrap(x) * WadFactor.wrap(1)), type(uint256).max / WAD, "max factor mul");
     }
 
-    function testWadMulFirstRoundingAdditionOverflowReverts() public {
+    function testWadFactorMulFirstRoundingAdditionOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.mulWad(type(uint256).max - WAD / 2 + 1, 1);
+        this.wmulWadFactor(type(uint256).max - WAD / 2 + 1, 1);
     }
 
-    function testWadMulFirstProductOverflowReverts() public {
+    function testWadFactorMulFirstProductOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.mulWad(type(uint256).max / 2 + 1, 2);
+        this.wmulWadFactor(type(uint256).max / 2 + 1, 2);
     }
 
     function testRayMulMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
@@ -30,18 +30,18 @@ contract TypedMathBoundaryTest is Test {
 
     function testRayMulFirstRoundingAdditionOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.mulRay(type(uint256).max - RAY / 2 + 1, 1);
+        this.rmulRay(type(uint256).max - RAY / 2 + 1, 1);
     }
 
     function testRayMulFirstProductOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.mulRay(type(uint256).max / 2 + 1, 2);
+        this.rmulRay(type(uint256).max / 2 + 1, 2);
     }
 
     function testWadDivMaxSuccessfulBeforeProductOverflow() public pure {
         uint256 x = type(uint256).max / WAD;
 
-        assertEq(Wad.unwrap(Wad.wrap(x) / Wad.wrap(1)), x * WAD, "max wad div product");
+        assertEq(WadFactor.unwrap(Wad.wrap(x).wdiv(Wad.wrap(1))), x * WAD, "max wad div product");
     }
 
     function testWadDivFirstProductOverflowReverts() public {
@@ -53,7 +53,7 @@ contract TypedMathBoundaryTest is Test {
         uint256 y = type(uint256).max;
         uint256 x = (type(uint256).max - y / 2) / WAD;
 
-        assertEq(Wad.unwrap(Wad.wrap(x) / Wad.wrap(y)), (x * WAD + y / 2) / y, "max wad div add");
+        assertEq(WadFactor.unwrap(Wad.wrap(x).wdiv(Wad.wrap(y))), (x * WAD + y / 2) / y, "max wad div add");
     }
 
     function testWadDivFirstRoundingAdditionOverflowReverts() public {
@@ -67,12 +67,12 @@ contract TypedMathBoundaryTest is Test {
     function testWadDivUpMaxSuccessfulBeforeProductOverflow() public pure {
         uint256 x = type(uint256).max / WAD;
 
-        assertEq(Wad.unwrap(Wad.wrap(x).divUp(Wad.wrap(1))), x * WAD, "max wad div up product");
+        assertEq(WadFactor.unwrap(Wad.wrap(x).wdivUp(Wad.wrap(1))), x * WAD, "max wad div up product");
     }
 
     function testWadDivUpFirstProductOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.divUpWad(type(uint256).max / WAD + 1, 1);
+        this.wdivUpWad(type(uint256).max / WAD + 1, 1);
     }
 
     function testRayDivMaxSuccessfulBeforeProductOverflow() public pure {
@@ -83,7 +83,7 @@ contract TypedMathBoundaryTest is Test {
 
     function testRayDivFirstProductOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.divRay(type(uint256).max / RAY + 1, 1);
+        this.rdivRay(type(uint256).max / RAY + 1, 1);
     }
 
     function testRayDivMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
@@ -98,18 +98,18 @@ contract TypedMathBoundaryTest is Test {
         uint256 x = (type(uint256).max - y / 2) / RAY + 1;
 
         vm.expectRevert(stdError.arithmeticError);
-        this.divRay(x, y);
+        this.rdivRay(x, y);
     }
 
     function testRayDivUpMaxSuccessfulBeforeProductOverflow() public pure {
         uint256 x = type(uint256).max / RAY;
 
-        assertEq(Ray.unwrap(Ray.wrap(x).divUp(Ray.wrap(1))), x * RAY, "max ray div up product");
+        assertEq(Ray.unwrap(Ray.wrap(x).rdivUp(Ray.wrap(1))), x * RAY, "max ray div up product");
     }
 
     function testRayDivUpFirstProductOverflowReverts() public {
         vm.expectRevert(stdError.arithmeticError);
-        this.divUpRay(type(uint256).max / RAY + 1, 1);
+        this.rdivUpRay(type(uint256).max / RAY + 1, 1);
     }
 
     function testUnsignedConversionMaxValues() public pure {
@@ -134,10 +134,10 @@ contract TypedMathBoundaryTest is Test {
     }
 
     function testUnsignedHalfRoundingBoundaries() public pure {
-        assertEq(Wad.unwrap(Wad.wrap(1) * Wad.wrap(WAD / 2 - 1)), 0, "wad mul below half");
-        assertEq(Wad.unwrap(Wad.wrap(1) * Wad.wrap(WAD / 2)), 1, "wad mul half");
-        assertEq(Wad.unwrap(Wad.wrap(1) / Wad.wrap(2 * WAD + 1)), 0, "wad div below half");
-        assertEq(Wad.unwrap(Wad.wrap(1) / Wad.wrap(2 * WAD)), 1, "wad div half");
+        assertEq(WadFactor.unwrap(WadFactor.wrap(1) * WadFactor.wrap(WAD / 2 - 1)), 0, "factor mul below half");
+        assertEq(WadFactor.unwrap(WadFactor.wrap(1) * WadFactor.wrap(WAD / 2)), 1, "factor mul half");
+        assertEq(WadFactor.unwrap(Wad.wrap(1).wdiv(Wad.wrap(2 * WAD + 1))), 0, "wad div below half");
+        assertEq(WadFactor.unwrap(Wad.wrap(1).wdiv(Wad.wrap(2 * WAD))), 1, "wad div half");
 
         assertEq(Ray.unwrap(Ray.wrap(1) * Ray.wrap(RAY / 2 - 1)), 0, "ray mul below half");
         assertEq(Ray.unwrap(Ray.wrap(1) * Ray.wrap(RAY / 2)), 1, "ray mul half");
@@ -146,38 +146,38 @@ contract TypedMathBoundaryTest is Test {
     }
 
     function testDivUpRoundingBoundaries() public pure {
-        assertEq(Wad.unwrap(Wad.wrap(4).divUp(Wad.wrap(2 * WAD))), 2, "exact wad div up");
-        assertEq(Wad.unwrap(Wad.wrap(1).divUp(Wad.wrap(3 * WAD))), 1, "inexact wad div up");
-        assertEq(Ray.unwrap(Ray.wrap(4).divUp(Ray.wrap(2 * RAY))), 2, "exact ray div up");
-        assertEq(Ray.unwrap(Ray.wrap(1).divUp(Ray.wrap(3 * RAY))), 1, "inexact ray div up");
+        assertEq(WadFactor.unwrap(Wad.wrap(4).wdivUp(Wad.wrap(2 * WAD))), 2, "exact wad div up");
+        assertEq(WadFactor.unwrap(Wad.wrap(1).wdivUp(Wad.wrap(3 * WAD))), 1, "inexact wad div up");
+        assertEq(Ray.unwrap(Ray.wrap(4).rdivUp(Ray.wrap(2 * RAY))), 2, "exact ray div up");
+        assertEq(Ray.unwrap(Ray.wrap(1).rdivUp(Ray.wrap(3 * RAY))), 1, "inexact ray div up");
         assertEq(Wad.unwrap(Rad.wrap(4).divUp(Ray.wrap(2))), 2, "exact rad ray div up");
         assertEq(Wad.unwrap(Rad.wrap(1).divUp(Ray.wrap(3))), 1, "inexact rad ray div up");
         assertEq(Ray.unwrap(Rad.wrap(4).divUp(Wad.wrap(2))), 2, "exact rad wad div up");
         assertEq(Ray.unwrap(Rad.wrap(1).divUp(Wad.wrap(3))), 1, "inexact rad wad div up");
     }
 
-    function mulWad(uint256 x, uint256 y) external pure returns (Wad) {
-        return Wad.wrap(x) * Wad.wrap(y);
+    function wmulWadFactor(uint256 x, uint256 y) external pure returns (WadFactor) {
+        return WadFactor.wrap(x) * WadFactor.wrap(y);
     }
 
-    function mulRay(uint256 x, uint256 y) external pure returns (Ray) {
+    function rmulRay(uint256 x, uint256 y) external pure returns (Ray) {
         return Ray.wrap(x) * Ray.wrap(y);
     }
 
-    function divWad(uint256 x, uint256 y) external pure returns (Wad) {
-        return Wad.wrap(x) / Wad.wrap(y);
+    function divWad(uint256 x, uint256 y) external pure returns (WadFactor) {
+        return Wad.wrap(x).wdiv(Wad.wrap(y));
     }
 
-    function divRay(uint256 x, uint256 y) external pure returns (Ray) {
+    function rdivRay(uint256 x, uint256 y) external pure returns (Ray) {
         return Ray.wrap(x) / Ray.wrap(y);
     }
 
-    function divUpWad(uint256 x, uint256 y) external pure returns (Wad) {
-        return Wad.wrap(x).divUp(Wad.wrap(y));
+    function wdivUpWad(uint256 x, uint256 y) external pure returns (WadFactor) {
+        return Wad.wrap(x).wdivUp(Wad.wrap(y));
     }
 
-    function divUpRay(uint256 x, uint256 y) external pure returns (Ray) {
-        return Ray.wrap(x).divUp(Ray.wrap(y));
+    function rdivUpRay(uint256 x, uint256 y) external pure returns (Ray) {
+        return Ray.wrap(x).rdivUp(Ray.wrap(y));
     }
 
     function toRayFromWad(uint256 x) external pure returns (Ray) {

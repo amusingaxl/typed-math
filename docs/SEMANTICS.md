@@ -6,21 +6,29 @@ This document is the normative behavior specification for `TypedMath.sol`.
 
 | Type | Underlying type | Scale | Meaning |
 | --- | --- | --- | --- |
-| `Wad` | `uint256` | `10**18` | unsigned 18-decimal fixed point |
-| `Ray` | `uint256` | `10**27` | unsigned 27-decimal fixed point |
-| `Rad` | `uint256` | `10**45` | unsigned 45-decimal fixed point |
+| `Wad` | `uint256` | `10**18` | unsigned 18-decimal quantity |
+| `WadFactor` | `uint256` | `10**18` | unsigned dimensionless 18-decimal factor |
+| `Ray` | `uint256` | `10**27` | unsigned 27-decimal rate, index, or price factor |
+| `Rad` | `uint256` | `10**45` | unsigned 45-decimal internal accounting quantity |
 
 The raw wrapped integer is always the stored representation. The human value is
 `raw / scale`.
 
+Same scale does not imply same dimension. `Wad` represents an amount, while
+`WadFactor` represents a multiplier such as a fee, penalty, percentage, auction
+parameter, or ratio.
+
 ## DS-Math Lineage and Compatibility
 
-Typed Math is designed as a spiritual successor to DS-Math, not a byte-for-byte or drop-in replacement. The goal is to preserve DS-Math's core unsigned wad/ray fixed-point arithmetic semantics while making units explicit in modern Solidity.
+Typed Math is designed as a spiritual successor to DS-Math, not a byte-for-byte
+or drop-in replacement. The goal is to preserve DS-Math's core unsigned
+wad-scale factor and ray fixed-point formulas while making units explicit in
+modern Solidity.
 
-The DS-Math-compatible arithmetic subset is:
+The DS-Math-compatible arithmetic formulas are preserved for factor/ray math:
 
-- `Wad * Wad -> Wad`, equivalent to DS-Math `wmul`.
-- `Wad / Wad -> Wad`, equivalent to DS-Math `wdiv`.
+- `WadFactor * WadFactor -> WadFactor`, equivalent to DS-Math `wmul`.
+- `WadFactor / WadFactor -> WadFactor`, equivalent to DS-Math `wdiv`.
 - `Ray * Ray -> Ray`, equivalent to DS-Math `rmul`.
 - `Ray / Ray -> Ray`, equivalent to DS-Math `rdiv`.
 
@@ -31,12 +39,14 @@ Typed Math extensions outside DS-Math are:
 - user-defined value types for compile-time unit separation;
 - global same-unit operators and member-style helpers;
 - `Rad` typed APIs;
+- `WadFactor` dimensional APIs;
 - cross-unit `wad * ray -> rad` and `rad / ray|wad` helpers;
-- unsigned `divUp` helpers;
+- amount-by-factor and wad quantity-ratio helpers;
+- unsigned `wdivUp`, `rdivUp`, and cross-unit `divUp` helpers;
 - same-unit `min` and `max` helpers;
 - exact and truncating conversion helpers.
 
-Audits should treat the `Rad`, cross-unit, `divUp`, `min`/`max`, and conversion
+Audits should treat the `Rad`, cross-unit, `wdivUp` / `rdivUp` / `divUp`, `min`/`max`, and conversion
 APIs as Typed Math-specific semantics, not inherited Maker DS-Math behavior.
 
 ## Operator Availability
@@ -49,13 +59,15 @@ arithmetic uses `TypedMath` functions or member-style helpers.
 Examples:
 
 ```solidity
-Wad z = xWad * yWad;           // supported: Wad * Wad -> Wad
+WadFactor z = xFactor * yFactor; // supported: WadFactor * WadFactor -> WadFactor
 Rad r = TypedMath.mul(wad, ray); // supported: Wad, Ray -> Rad
 Rad r2 = wad.mul(ray);           // supported member-style equivalent
 ```
 
-`wad * ray` and `rad / wad` are intentionally not operators because Solidity
-cannot bind those signatures.
+`wad * ray`, `wad * factor`, and `rad / wad` are intentionally not operators
+because Solidity cannot bind those signatures. `Wad * Wad` and `Wad / Wad` are
+also unavailable as operators because same-scale quantity multiplication is not
+a Maker-style dimension.
 
 ## Unsigned Arithmetic
 
@@ -66,31 +78,50 @@ errors.
 | Operation | Result | Formula | Rounding |
 | --- | --- | --- | --- |
 | `Wad + Wad` | `Wad` | `x + y` | exact |
-| `Wad - Wad` | `Wad` | `x - y` | exact |
-| `Wad * Wad` | `Wad` | `(x * y + WAD / 2) / WAD` | Maker half-up |
-| `Wad / Wad` | `Wad` | `(x * WAD + y / 2) / y` | Maker half-up |
-| `Wad.divUp(Wad)` / `TypedMath.divUp(Wad, Wad)` | `Wad` | `ceil((x * WAD) / y)` | up toward positive infinity |
-| `Wad.min(Wad)` / `TypedMath.min(Wad, Wad)` | `Wad` | `x <= y ? x : y` | exact raw comparison |
-| `Wad.max(Wad)` / `TypedMath.max(Wad, Wad)` | `Wad` | `x >= y ? x : y` | exact raw comparison |
+| `WadFactor + WadFactor` | `WadFactor` | `x + y` | exact |
 | `Ray + Ray` | `Ray` | `x + y` | exact |
-| `Ray - Ray` | `Ray` | `x - y` | exact |
-| `Ray * Ray` | `Ray` | `(x * y + RAY / 2) / RAY` | Maker half-up |
-| `Ray / Ray` | `Ray` | `(x * RAY + y / 2) / y` | Maker half-up |
-| `Ray.divUp(Ray)` / `TypedMath.divUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` | up toward positive infinity |
-| `Ray.min(Ray)` / `TypedMath.min(Ray, Ray)` | `Ray` | `x <= y ? x : y` | exact raw comparison |
-| `Ray.max(Ray)` / `TypedMath.max(Ray, Ray)` | `Ray` | `x >= y ? x : y` | exact raw comparison |
 | `Rad + Rad` | `Rad` | `x + y` | exact |
+| `Wad - Wad` | `Wad` | `x - y` | exact |
+| `WadFactor - WadFactor` | `WadFactor` | `x - y` | exact |
+| `Ray - Ray` | `Ray` | `x - y` | exact |
 | `Rad - Rad` | `Rad` | `x - y` | exact |
-| `Rad.min(Rad)` / `TypedMath.min(Rad, Rad)` | `Rad` | `x <= y ? x : y` | exact raw comparison |
-| `Rad.max(Rad)` / `TypedMath.max(Rad, Rad)` | `Rad` | `x >= y ? x : y` | exact raw comparison |
-| `Wad, Ray` | `Rad` | `wad * ray` | exact raw multiplication |
-| `Ray, Wad` | `Rad` | `ray * wad` | exact raw multiplication |
-| `Rad, Ray` | `Wad` | `rad / ray` | truncates toward zero |
-| `Rad, Wad` | `Ray` | `rad / wad` | truncates toward zero |
+| `Wad, Ray` / `TypedMath.mul(Wad, Ray)` | `Rad` | `wad * ray` | exact raw multiplication |
+| `Ray, Wad` / `TypedMath.mul(Ray, Wad)` | `Rad` | `ray * wad` | exact raw multiplication |
+| `Wad.wmul(WadFactor)` / `TypedMath.wmul(Wad, WadFactor)` | `Wad` | `(x * factor + WAD / 2) / WAD` | Maker half-up |
+| `WadFactor.wmul(Wad)` / `TypedMath.wmul(WadFactor, Wad)` | `Wad` | `(factor * x + WAD / 2) / WAD` | Maker half-up |
+| `WadFactor * WadFactor` / `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | `(x * y + WAD / 2) / WAD` | Maker half-up |
+| `Ray * Ray` / `TypedMath.rmul(Ray, Ray)` | `Ray` | `(x * y + RAY / 2) / RAY` | Maker half-up |
+| `Rad.div(Ray)` / `TypedMath.div(Rad, Ray)` | `Wad` | `rad / ray` | truncates toward zero |
+| `Rad.div(Wad)` / `TypedMath.div(Rad, Wad)` | `Ray` | `rad / wad` | truncates toward zero |
+| `Wad.wdiv(Wad)` / `TypedMath.wdiv(Wad, Wad)` | `WadFactor` | `(x * WAD + y / 2) / y` | Maker half-up |
+| `Wad.wdiv(WadFactor)` / `TypedMath.wdiv(Wad, WadFactor)` | `Wad` | `(x * WAD + factor / 2) / factor` | Maker half-up |
+| `WadFactor / WadFactor` / `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD + y / 2) / y` | Maker half-up |
+| `Ray / Ray` / `TypedMath.rdiv(Ray, Ray)` | `Ray` | `(x * RAY + y / 2) / y` | Maker half-up |
 | `Rad.divUp(Ray)` / `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` | up toward positive infinity |
 | `Rad.divUp(Wad)` / `TypedMath.divUp(Rad, Wad)` | `Ray` | `ceil(rad / wad)` | up toward positive infinity |
+| `Wad.wdivUp(Wad)` / `TypedMath.wdivUp(Wad, Wad)` | `WadFactor` | `ceil((x * WAD) / y)` | up toward positive infinity |
+| `Wad.wdivUp(WadFactor)` / `TypedMath.wdivUp(Wad, WadFactor)` | `Wad` | `ceil((x * WAD) / factor)` | up toward positive infinity |
+| `WadFactor.wdivUp(WadFactor)` / `TypedMath.wdivUp(WadFactor, WadFactor)` | `WadFactor` | `ceil((x * WAD) / y)` | up toward positive infinity |
+| `Ray.rdivUp(Ray)` / `TypedMath.rdivUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` | up toward positive infinity |
+| `Wad.min(Wad)` / `TypedMath.min(Wad, Wad)` | `Wad` | `x <= y ? x : y` | exact raw comparison |
+| `WadFactor.min(WadFactor)` / `TypedMath.min(WadFactor, WadFactor)` | `WadFactor` | `x <= y ? x : y` | exact raw comparison |
+| `Ray.min(Ray)` / `TypedMath.min(Ray, Ray)` | `Ray` | `x <= y ? x : y` | exact raw comparison |
+| `Rad.min(Rad)` / `TypedMath.min(Rad, Rad)` | `Rad` | `x <= y ? x : y` | exact raw comparison |
+| `Wad.max(Wad)` / `TypedMath.max(Wad, Wad)` | `Wad` | `x >= y ? x : y` | exact raw comparison |
+| `WadFactor.max(WadFactor)` / `TypedMath.max(WadFactor, WadFactor)` | `WadFactor` | `x >= y ? x : y` | exact raw comparison |
+| `Ray.max(Ray)` / `TypedMath.max(Ray, Ray)` | `Ray` | `x >= y ? x : y` | exact raw comparison |
+| `Rad.max(Rad)` / `TypedMath.max(Rad, Rad)` | `Rad` | `x >= y ? x : y` | exact raw comparison |
 
 Division by zero reverts with `DivisionByZero()`.
+
+## Quantity Ratios
+
+Quantity ratios return dimensionless `WadFactor` values scaled by `10**18`.
+They are not same-unit fixed-point multiplication or raw unit conversion.
+
+`Wad.wdiv(Wad)` and `TypedMath.wdiv(Wad, Wad)` are wad quantity-ratio helpers.
+They use the same half-up formula shape as DS-Math `wdiv`, but return a
+`WadFactor` to make the dimension explicit.
 
 ## Conversions
 
@@ -103,6 +134,21 @@ Raw integer conversions multiply by the target unit scale:
 | `uint256 -> Wad` | `x * 10**18` |
 | `uint256 -> Ray` | `x * 10**27` |
 | `uint256 -> Rad` | `x * 10**45` |
+| `uint256 -> WadFactor` | `x * 10**18` |
+
+`TypedMath.toWadFactor(1)` represents 100%. Use explicit helpers for
+sub-100% percentages:
+
+| Helper | Result | Meaning |
+| --- | --- | --- |
+| `toWadFactor(num, den)` | `(num * 10**18 + den / 2) / den` | arbitrary fraction |
+| `pctToWadFactor(5)` | `0.05e18` | 5% |
+| `bpsToWadFactor(50)` | `0.005e18` | 0.50% |
+| `bpsToWadFactor(1_00)` | `0.01e18` | 1%, using two-decimal bps notation |
+| `bpsToWadFactor(100_00)` | `1e18` | 100%, using two-decimal bps notation |
+
+`toWadFactor(Wad)` and `toWad(WadFactor)` are explicit semantic casts. They
+preserve the raw value and do not rescale.
 
 Widening conversions multiply by the scale factor and are exact unless the
 checked multiplication overflows.
@@ -127,12 +173,12 @@ Intentional lossy conversions are named by rounding direction:
 | Function | Result | Formula | Rounding |
 | --- | --- | --- | --- |
 | `truncWad(Ray)` | `Wad` | `ray / 10**9` | truncates toward zero |
-| `truncRay(Rad)` | `Ray` | `rad / 10**18` | truncates toward zero |
 | `truncWad(Rad)` | `Wad` | `rad / 10**27` | truncates toward zero |
+| `truncRay(Rad)` | `Ray` | `rad / 10**18` | truncates toward zero |
 
 ## Excluded Operations
 
-`Rad * Rad` and `Rad / Rad` are intentionally excluded. Maker-style rad values
-are already the product of wad and ray units; same-unit fixed-point
+`Rad * Rad`, `Rad / Rad`, and `Rad.div(Rad)` are intentionally excluded. Maker-style
+rad values are already the product of wad and ray units; same-unit fixed-point
 multiplication would produce a `10**90` intermediate unit that is outside this
 library's unit model.

@@ -1,35 +1,67 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.30;
 
-import {RAY, Rad, Ray, TypedMath, WAD, Wad} from "../src/TypedMath.sol";
+import {RAY, Rad, Ray, TypedMath, WAD, Wad, WadFactor} from "../src/TypedMath.sol";
 
 contract TypedMathHalmos {
-    function check_wadMulMatchesFormula(uint128 x, uint128 y) public pure {
-        assert(Wad.unwrap(Wad.wrap(x) * Wad.wrap(y)) == (uint256(x) * uint256(y) + WAD / 2) / WAD);
+    function check_wadFactorMulMatchesFormula(uint128 x, uint128 y) public pure {
+        assert(WadFactor.unwrap(WadFactor.wrap(x) * WadFactor.wrap(y)) == (uint256(x) * uint256(y) + WAD / 2) / WAD);
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wmul(WadFactor.wrap(y))) == (uint256(x) * uint256(y) + WAD / 2) / WAD);
     }
 
-    function check_wadDivMatchesFormula(uint128 x, uint128 y) public pure {
+    function check_wadFactorDivMatchesFormula(uint128 x, uint128 y) public pure {
         if (y == 0) return;
-        assert(Wad.unwrap(Wad.wrap(x) / Wad.wrap(y)) == (uint256(x) * WAD + uint256(y) / 2) / uint256(y));
+        assert(
+            WadFactor.unwrap(WadFactor.wrap(x) / WadFactor.wrap(y)) == (uint256(x) * WAD + uint256(y) / 2) / uint256(y)
+        );
+        assert(
+            WadFactor.unwrap(WadFactor.wrap(x).wdiv(WadFactor.wrap(y)))
+                == (uint256(x) * WAD + uint256(y) / 2) / uint256(y)
+        );
     }
 
-    function check_wadDivUpMatchesFormula(uint128 x, uint128 y) public pure {
+    function check_wadFactorDivUpMatchesFormula(uint128 x, uint128 y) public pure {
         if (y == 0) return;
-        assert(Wad.unwrap(Wad.wrap(x).divUp(Wad.wrap(y))) == _ceilDiv(uint256(x) * WAD, uint256(y)));
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wdivUp(WadFactor.wrap(y))) == _ceilDiv(uint256(x) * WAD, uint256(y)));
+    }
+
+    function check_wadFactorScalesWadMatchesFormula(uint128 x, uint128 factor) public pure {
+        assert(Wad.unwrap(Wad.wrap(x).wmul(WadFactor.wrap(factor))) == (uint256(x) * uint256(factor) + WAD / 2) / WAD);
+        assert(Wad.unwrap(WadFactor.wrap(factor).wmul(Wad.wrap(x))) == (uint256(x) * uint256(factor) + WAD / 2) / WAD);
+    }
+
+    function check_wadFactorDividesWadMatchesFormula(uint128 x, uint128 factor) public pure {
+        if (factor == 0) return;
+        assert(
+            Wad.unwrap(Wad.wrap(x).wdiv(WadFactor.wrap(factor)))
+                == (uint256(x) * WAD + uint256(factor) / 2) / uint256(factor)
+        );
+    }
+
+    function check_wadRatioMatchesFormula(uint128 x, uint128 y) public pure {
+        if (y == 0) return;
+        assert(WadFactor.unwrap(Wad.wrap(x).wdiv(Wad.wrap(y))) == (uint256(x) * WAD + uint256(y) / 2) / uint256(y));
+    }
+
+    function check_wadRatioDivUpMatchesFormula(uint128 x, uint128 y) public pure {
+        if (y == 0) return;
+        assert(WadFactor.unwrap(Wad.wrap(x).wdivUp(Wad.wrap(y))) == _ceilDiv(uint256(x) * WAD, uint256(y)));
     }
 
     function check_rayMulMatchesFormula(uint128 x, uint128 y) public pure {
         assert(Ray.unwrap(Ray.wrap(x) * Ray.wrap(y)) == (uint256(x) * uint256(y) + RAY / 2) / RAY);
+        assert(Ray.unwrap(Ray.wrap(x).rmul(Ray.wrap(y))) == (uint256(x) * uint256(y) + RAY / 2) / RAY);
     }
 
     function check_rayDivMatchesFormula(uint128 x, uint128 y) public pure {
         if (y == 0) return;
         assert(Ray.unwrap(Ray.wrap(x) / Ray.wrap(y)) == (uint256(x) * RAY + uint256(y) / 2) / uint256(y));
+        assert(Ray.unwrap(Ray.wrap(x).rdiv(Ray.wrap(y))) == (uint256(x) * RAY + uint256(y) / 2) / uint256(y));
     }
 
     function check_rayDivUpMatchesFormula(uint128 x, uint128 y) public pure {
         if (y == 0) return;
-        assert(Ray.unwrap(Ray.wrap(x).divUp(Ray.wrap(y))) == _ceilDiv(uint256(x) * RAY, uint256(y)));
+        assert(Ray.unwrap(Ray.wrap(x).rdivUp(Ray.wrap(y))) == _ceilDiv(uint256(x) * RAY, uint256(y)));
     }
 
     function check_unsignedSameUnitAddSubRoundTrip(uint128 x, uint128 y) public pure {

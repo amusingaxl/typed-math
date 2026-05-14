@@ -13,35 +13,66 @@ import {
     WAD,
     WAD_TO_RAD,
     WAD_TO_RAY,
-    Wad
+    Wad,
+    WadFactor
 } from "../src/TypedMath.sol";
 
 contract TypedMathFuzzTest is Test {
-    function testFuzzWadSameUnitArithmetic(uint256 xRaw, uint256 yRaw) public pure {
+    function testFuzzWadFactorArithmetic(uint256 xRaw, uint256 yRaw) public pure {
         uint256 y = yRaw;
         uint256 x = bound(xRaw, 0, _maxUnsignedMulInput(y, WAD / 2));
 
-        Wad xWad = Wad.wrap(x);
-        Wad yWad = Wad.wrap(y);
+        WadFactor xFactor = WadFactor.wrap(x);
+        WadFactor yFactor = WadFactor.wrap(y);
         uint256 expectedMul = _roundUnsignedMulDiv(x, y, WAD);
-        assertEq(Wad.unwrap(xWad * yWad), expectedMul, "operator wad mul");
-        assertEq(Wad.unwrap(xWad.mul(yWad)), expectedMul, "member wad mul");
-        assertEq(Wad.unwrap(TypedMath.mul(xWad, yWad)), expectedMul, "typed wad mul");
+        assertEq(WadFactor.unwrap(xFactor * yFactor), expectedMul, "operator factor mul");
+        assertEq(WadFactor.unwrap(xFactor.wmul(yFactor)), expectedMul, "member factor wmul");
+        assertEq(WadFactor.unwrap(TypedMath.wmul(xFactor, yFactor)), expectedMul, "typed factor wmul");
 
         uint256 denominator = bound(yRaw, 1, type(uint256).max);
         uint256 dividend = bound(xRaw, 0, (type(uint256).max - denominator / 2) / WAD);
-        Wad dividendWad = Wad.wrap(dividend);
-        Wad denominatorWad = Wad.wrap(denominator);
+        WadFactor dividendFactor = WadFactor.wrap(dividend);
+        WadFactor denominatorFactor = WadFactor.wrap(denominator);
         uint256 expectedDiv = (dividend * WAD + denominator / 2) / denominator;
-        assertEq(Wad.unwrap(dividendWad / denominatorWad), expectedDiv, "operator wad div");
-        assertEq(Wad.unwrap(dividendWad.div(denominatorWad)), expectedDiv, "member wad div");
-        assertEq(Wad.unwrap(TypedMath.div(dividendWad, denominatorWad)), expectedDiv, "typed wad div");
+        assertEq(WadFactor.unwrap(dividendFactor / denominatorFactor), expectedDiv, "operator factor div");
+        assertEq(WadFactor.unwrap(dividendFactor.wdiv(denominatorFactor)), expectedDiv, "member factor wdiv");
+        assertEq(WadFactor.unwrap(TypedMath.wdiv(dividendFactor, denominatorFactor)), expectedDiv, "typed factor wdiv");
 
         uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / WAD);
         uint256 expectedDivUp = _ceilDiv(divUpDividend * WAD, denominator);
-        assertEq(Wad.unwrap(Wad.wrap(divUpDividend).divUp(denominatorWad)), expectedDivUp, "member wad div up");
         assertEq(
-            Wad.unwrap(TypedMath.divUp(Wad.wrap(divUpDividend), denominatorWad)), expectedDivUp, "typed wad div up"
+            WadFactor.unwrap(WadFactor.wrap(divUpDividend).wdivUp(denominatorFactor)),
+            expectedDivUp,
+            "member factor div up"
+        );
+        assertEq(
+            WadFactor.unwrap(TypedMath.wdivUp(WadFactor.wrap(divUpDividend), denominatorFactor)),
+            expectedDivUp,
+            "typed factor div up"
+        );
+    }
+
+    function testFuzzWadQuantityRatios(uint256 xRaw, uint256 yRaw) public pure {
+        uint256 denominator = bound(yRaw, 1, type(uint256).max);
+        uint256 dividend = bound(xRaw, 0, (type(uint256).max - denominator / 2) / WAD);
+        uint256 expectedDiv = (dividend * WAD + denominator / 2) / denominator;
+
+        assertEq(WadFactor.unwrap(Wad.wrap(dividend).wdiv(Wad.wrap(denominator))), expectedDiv, "member wad ratio");
+        assertEq(
+            WadFactor.unwrap(TypedMath.wdiv(Wad.wrap(dividend), Wad.wrap(denominator))), expectedDiv, "typed wad ratio"
+        );
+
+        uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / WAD);
+        uint256 expectedDivUp = _ceilDiv(divUpDividend * WAD, denominator);
+        assertEq(
+            WadFactor.unwrap(Wad.wrap(divUpDividend).wdivUp(Wad.wrap(denominator))),
+            expectedDivUp,
+            "member wad ratio div up"
+        );
+        assertEq(
+            WadFactor.unwrap(TypedMath.wdivUp(Wad.wrap(divUpDividend), Wad.wrap(denominator))),
+            expectedDivUp,
+            "typed wad ratio div up"
         );
     }
 
@@ -53,8 +84,8 @@ contract TypedMathFuzzTest is Test {
         Ray yRay = Ray.wrap(y);
         uint256 expectedMul = _roundUnsignedMulDiv(x, y, RAY);
         assertEq(Ray.unwrap(xRay * yRay), expectedMul, "operator ray mul");
-        assertEq(Ray.unwrap(xRay.mul(yRay)), expectedMul, "member ray mul");
-        assertEq(Ray.unwrap(TypedMath.mul(xRay, yRay)), expectedMul, "typed ray mul");
+        assertEq(Ray.unwrap(xRay.rmul(yRay)), expectedMul, "member ray rmul");
+        assertEq(Ray.unwrap(TypedMath.rmul(xRay, yRay)), expectedMul, "typed ray rmul");
 
         uint256 denominator = bound(yRaw, 1, type(uint256).max);
         uint256 dividend = bound(xRaw, 0, (type(uint256).max - denominator / 2) / RAY);
@@ -62,14 +93,14 @@ contract TypedMathFuzzTest is Test {
         Ray denominatorRay = Ray.wrap(denominator);
         uint256 expectedDiv = (dividend * RAY + denominator / 2) / denominator;
         assertEq(Ray.unwrap(dividendRay / denominatorRay), expectedDiv, "operator ray div");
-        assertEq(Ray.unwrap(dividendRay.div(denominatorRay)), expectedDiv, "member ray div");
-        assertEq(Ray.unwrap(TypedMath.div(dividendRay, denominatorRay)), expectedDiv, "typed ray div");
+        assertEq(Ray.unwrap(dividendRay.rdiv(denominatorRay)), expectedDiv, "member ray rdiv");
+        assertEq(Ray.unwrap(TypedMath.rdiv(dividendRay, denominatorRay)), expectedDiv, "typed ray rdiv");
 
         uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / RAY);
         uint256 expectedDivUp = _ceilDiv(divUpDividend * RAY, denominator);
-        assertEq(Ray.unwrap(Ray.wrap(divUpDividend).divUp(denominatorRay)), expectedDivUp, "member ray div up");
+        assertEq(Ray.unwrap(Ray.wrap(divUpDividend).rdivUp(denominatorRay)), expectedDivUp, "member ray div up");
         assertEq(
-            Ray.unwrap(TypedMath.divUp(Ray.wrap(divUpDividend), denominatorRay)), expectedDivUp, "typed ray div up"
+            Ray.unwrap(TypedMath.rdivUp(Ray.wrap(divUpDividend), denominatorRay)), expectedDivUp, "typed ray div up"
         );
     }
 
@@ -86,6 +117,46 @@ contract TypedMathFuzzTest is Test {
         assertEq(Rad.unwrap(TypedMath.min(Rad.wrap(x), Rad.wrap(yRaw))), x < yRaw ? x : yRaw, "typed rad min");
         assertEq(Rad.unwrap(Rad.wrap(x).max(Rad.wrap(yRaw))), x > yRaw ? x : yRaw, "member rad max");
         assertEq(Rad.unwrap(TypedMath.max(Rad.wrap(x), Rad.wrap(yRaw))), x > yRaw ? x : yRaw, "typed rad max");
+    }
+
+    function testFuzzWadFactorScaling(uint256 amountRaw, uint256 factorRaw) public pure {
+        uint256 factor = factorRaw;
+        uint256 wadAmount = bound(amountRaw, 0, _maxUnsignedMulInput(factor, WAD / 2));
+        uint256 expectedWad = _roundUnsignedMulDiv(wadAmount, factor, WAD);
+        assertEq(Wad.unwrap(Wad.wrap(wadAmount).wmul(WadFactor.wrap(factor))), expectedWad, "member wad factor");
+        assertEq(Wad.unwrap(WadFactor.wrap(factor).wmul(Wad.wrap(wadAmount))), expectedWad, "member factor wad");
+        assertEq(
+            Wad.unwrap(TypedMath.wmul(Wad.wrap(wadAmount), WadFactor.wrap(factor))), expectedWad, "typed wad factor"
+        );
+        assertEq(
+            Wad.unwrap(TypedMath.wmul(WadFactor.wrap(factor), Wad.wrap(wadAmount))), expectedWad, "typed factor wad"
+        );
+
+        uint256 denominator = bound(factorRaw, 1, type(uint256).max);
+
+        uint256 wadDividend = bound(amountRaw, 0, (type(uint256).max - denominator / 2) / WAD);
+        uint256 expectedWadDiv = (wadDividend * WAD + denominator / 2) / denominator;
+        assertEq(
+            Wad.unwrap(Wad.wrap(wadDividend).wdiv(WadFactor.wrap(denominator))), expectedWadDiv, "member wad factor div"
+        );
+        assertEq(
+            Wad.unwrap(TypedMath.wdiv(Wad.wrap(wadDividend), WadFactor.wrap(denominator))),
+            expectedWadDiv,
+            "typed wad factor div"
+        );
+
+        uint256 wadDivUpDividend = bound(amountRaw, 0, type(uint256).max / WAD);
+        uint256 expectedWadDivUp = _ceilDiv(wadDivUpDividend * WAD, denominator);
+        assertEq(
+            Wad.unwrap(Wad.wrap(wadDivUpDividend).wdivUp(WadFactor.wrap(denominator))),
+            expectedWadDivUp,
+            "member wad factor div up"
+        );
+        assertEq(
+            Wad.unwrap(TypedMath.wdivUp(Wad.wrap(wadDivUpDividend), WadFactor.wrap(denominator))),
+            expectedWadDivUp,
+            "typed wad factor div up"
+        );
     }
 
     function testFuzzUnsignedSameUnitAddSubFullDomain(uint256 xRaw, uint256 yRaw) public pure {
@@ -223,16 +294,16 @@ contract TypedMathFuzzTest is Test {
 
     function testDivisionByZeroReverts() public {
         vm.expectRevert(DivisionByZero.selector);
-        this.divWadByZero(Wad.wrap(1));
+        this.wdivWadByZero(Wad.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
         this.divRayByZero(Ray.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
-        this.divUpWadByZero(Wad.wrap(1));
+        this.wdivUpWadByZero(Wad.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
-        this.divUpRayByZero(Ray.wrap(1));
+        this.rdivUpRayByZero(Ray.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
         this.divRadByZeroRay(Rad.wrap(1));
@@ -259,20 +330,20 @@ contract TypedMathFuzzTest is Test {
         return TypedMath.toWad(x);
     }
 
-    function divWadByZero(Wad x) external pure returns (Wad) {
-        return x / Wad.wrap(0);
+    function wdivWadByZero(Wad x) external pure returns (WadFactor) {
+        return x.wdiv(Wad.wrap(0));
     }
 
     function divRayByZero(Ray x) external pure returns (Ray) {
         return x / Ray.wrap(0);
     }
 
-    function divUpWadByZero(Wad x) external pure returns (Wad) {
-        return x.divUp(Wad.wrap(0));
+    function wdivUpWadByZero(Wad x) external pure returns (WadFactor) {
+        return x.wdivUp(Wad.wrap(0));
     }
 
-    function divUpRayByZero(Ray x) external pure returns (Ray) {
-        return x.divUp(Ray.wrap(0));
+    function rdivUpRayByZero(Ray x) external pure returns (Ray) {
+        return x.rdivUp(Ray.wrap(0));
     }
 
     function divRadByZeroRay(Rad x) external pure returns (Wad) {

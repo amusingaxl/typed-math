@@ -2,34 +2,34 @@
 pragma solidity ^0.8.30;
 
 import {Test} from "forge-std/Test.sol";
-import {Rad, Ray, TypedMath, Wad} from "../src/TypedMath.sol";
+import {Rad, Ray, TypedMath, Wad, WadFactor} from "../src/TypedMath.sol";
 
 contract TypedMathUnsignedTest is Test {
-    function testWadMulWadReturnsWadWithMakerRounding() public pure {
-        Wad one = Wad.wrap(1e18);
-        Wad half = Wad.wrap(0.5e18);
+    function testWadFactorMulReturnsWadFactorWithMakerRounding() public pure {
+        WadFactor one = WadFactor.wrap(1e18);
+        WadFactor half = WadFactor.wrap(0.5e18);
 
-        Wad result = one * half;
+        WadFactor result = one * half;
 
-        assertEq(Wad.unwrap(result), 0.5e18, "wad mul result");
+        assertEq(WadFactor.unwrap(result), 0.5e18, "wad factor mul result");
     }
 
-    function testWadMulRoundsHalfUp() public pure {
-        Wad oneWei = Wad.wrap(1);
-        Wad half = Wad.wrap(0.5e18);
+    function testWadFactorMulRoundsHalfUp() public pure {
+        WadFactor oneWei = WadFactor.wrap(1);
+        WadFactor half = WadFactor.wrap(0.5e18);
 
-        Wad result = oneWei * half;
+        WadFactor result = oneWei * half;
 
-        assertEq(Wad.unwrap(result), 1, "wad mul half-up");
+        assertEq(WadFactor.unwrap(result), 1, "wad factor mul half-up");
     }
 
-    function testWadDivWadReturnsWadWithMakerRounding() public pure {
+    function testWadDivWadReturnsWadFactorWithMakerRounding() public pure {
         Wad oneWei = Wad.wrap(1);
         Wad two = Wad.wrap(2e18);
 
-        Wad result = oneWei / two;
+        WadFactor result = TypedMath.wdiv(oneWei, two);
 
-        assertEq(Wad.unwrap(result), 1, "wad div half-up");
+        assertEq(WadFactor.unwrap(result), 1, "wad div half-up");
     }
 
     function testRayMulRayReturnsRayWithMakerRounding() public pure {
@@ -131,10 +131,10 @@ contract TypedMathUnsignedTest is Test {
         Ray twoRayWei = Ray.wrap(2);
         Wad twoWadWei = Wad.wrap(2);
 
-        assertEq(Wad.unwrap(TypedMath.divUp(oneWadWei, threeWad)), 1, "typed wad div up");
-        assertEq(Wad.unwrap(oneWadWei.divUp(threeWad)), 1, "member wad div up");
-        assertEq(Ray.unwrap(TypedMath.divUp(oneRayWei, threeRay)), 1, "typed ray div up");
-        assertEq(Ray.unwrap(oneRayWei.divUp(threeRay)), 1, "member ray div up");
+        assertEq(WadFactor.unwrap(TypedMath.wdivUp(oneWadWei, threeWad)), 1, "typed wad div up");
+        assertEq(WadFactor.unwrap(oneWadWei.wdivUp(threeWad)), 1, "member wad div up");
+        assertEq(Ray.unwrap(TypedMath.rdivUp(oneRayWei, threeRay)), 1, "typed ray div up");
+        assertEq(Ray.unwrap(oneRayWei.rdivUp(threeRay)), 1, "member ray div up");
         assertEq(Wad.unwrap(TypedMath.divUp(fiveRadWei, twoRayWei)), 3, "typed rad ray div up");
         assertEq(Wad.unwrap(fiveRadWei.divUp(twoRayWei)), 3, "member rad ray div up");
         assertEq(Ray.unwrap(TypedMath.divUp(fiveRadWei, twoWadWei)), 3, "typed rad wad div up");
@@ -158,6 +158,8 @@ contract TypedMathUnsignedTest is Test {
     function testTypedMathExposesUnsignedSameUnitFunctions() public pure {
         Wad oneWad = Wad.wrap(1e18);
         Wad twoWad = Wad.wrap(2e18);
+        WadFactor oneFactor = WadFactor.wrap(1e18);
+        WadFactor twoFactor = WadFactor.wrap(2e18);
         Ray oneRay = Ray.wrap(1e27);
         Ray twoRay = Ray.wrap(2e27);
         Rad oneRad = Rad.wrap(1e45);
@@ -165,15 +167,20 @@ contract TypedMathUnsignedTest is Test {
 
         assertEq(Wad.unwrap(TypedMath.add(oneWad, twoWad)), 3e18, "typed wad add");
         assertEq(Wad.unwrap(TypedMath.sub(twoWad, oneWad)), 1e18, "typed wad sub");
-        assertEq(Wad.unwrap(TypedMath.mul(oneWad, twoWad)), 2e18, "typed wad mul");
-        assertEq(Wad.unwrap(TypedMath.div(oneWad, twoWad)), 0.5e18, "typed wad div");
+        assertEq(Wad.unwrap(TypedMath.wmul(oneWad, twoFactor)), 2e18, "typed wad factor mul");
+        assertEq(Wad.unwrap(TypedMath.wmul(twoFactor, oneWad)), 2e18, "typed factor wad mul");
+        assertEq(WadFactor.unwrap(TypedMath.wdiv(oneWad, twoWad)), 0.5e18, "typed wad ratio");
         assertEq(Wad.unwrap(TypedMath.min(oneWad, twoWad)), 1e18, "typed wad min");
         assertEq(Wad.unwrap(TypedMath.max(oneWad, twoWad)), 2e18, "typed wad max");
+        assertEq(WadFactor.unwrap(TypedMath.add(oneFactor, twoFactor)), 3e18, "typed factor add");
+        assertEq(WadFactor.unwrap(TypedMath.sub(twoFactor, oneFactor)), 1e18, "typed factor sub");
+        assertEq(WadFactor.unwrap(TypedMath.wmul(oneFactor, twoFactor)), 2e18, "typed factor wmul");
+        assertEq(WadFactor.unwrap(TypedMath.wdiv(oneFactor, twoFactor)), 0.5e18, "typed factor wdiv");
 
         assertEq(Ray.unwrap(TypedMath.add(oneRay, twoRay)), 3e27, "typed ray add");
         assertEq(Ray.unwrap(TypedMath.sub(twoRay, oneRay)), 1e27, "typed ray sub");
-        assertEq(Ray.unwrap(TypedMath.mul(oneRay, twoRay)), 2e27, "typed ray mul");
-        assertEq(Ray.unwrap(TypedMath.div(oneRay, twoRay)), 0.5e27, "typed ray div");
+        assertEq(Ray.unwrap(TypedMath.rmul(oneRay, twoRay)), 2e27, "typed ray rmul");
+        assertEq(Ray.unwrap(TypedMath.rdiv(oneRay, twoRay)), 0.5e27, "typed ray rdiv");
         assertEq(Ray.unwrap(TypedMath.min(oneRay, twoRay)), 1e27, "typed ray min");
         assertEq(Ray.unwrap(TypedMath.max(oneRay, twoRay)), 2e27, "typed ray max");
 
@@ -186,6 +193,8 @@ contract TypedMathUnsignedTest is Test {
     function testUnsignedSameUnitsCanUseMemberStyle() public pure {
         Wad oneWad = Wad.wrap(1e18);
         Wad twoWad = Wad.wrap(2e18);
+        WadFactor oneFactor = WadFactor.wrap(1e18);
+        WadFactor twoFactor = WadFactor.wrap(2e18);
         Ray oneRay = Ray.wrap(1e27);
         Ray twoRay = Ray.wrap(2e27);
         Rad oneRad = Rad.wrap(1e45);
@@ -193,15 +202,20 @@ contract TypedMathUnsignedTest is Test {
 
         assertEq(Wad.unwrap(oneWad.add(twoWad)), 3e18, "member wad add");
         assertEq(Wad.unwrap(twoWad.sub(oneWad)), 1e18, "member wad sub");
-        assertEq(Wad.unwrap(oneWad.mul(twoWad)), 2e18, "member wad mul");
-        assertEq(Wad.unwrap(oneWad.div(twoWad)), 0.5e18, "member wad div");
+        assertEq(Wad.unwrap(oneWad.wmul(twoFactor)), 2e18, "member wad factor mul");
+        assertEq(Wad.unwrap(twoFactor.wmul(oneWad)), 2e18, "member factor wad mul");
+        assertEq(WadFactor.unwrap(oneWad.wdiv(twoWad)), 0.5e18, "member wad ratio");
         assertEq(Wad.unwrap(oneWad.min(twoWad)), 1e18, "member wad min");
         assertEq(Wad.unwrap(oneWad.max(twoWad)), 2e18, "member wad max");
+        assertEq(WadFactor.unwrap(oneFactor.add(twoFactor)), 3e18, "member factor add");
+        assertEq(WadFactor.unwrap(twoFactor.sub(oneFactor)), 1e18, "member factor sub");
+        assertEq(WadFactor.unwrap(oneFactor.wmul(twoFactor)), 2e18, "member factor wmul");
+        assertEq(WadFactor.unwrap(oneFactor.wdiv(twoFactor)), 0.5e18, "member factor wdiv");
 
         assertEq(Ray.unwrap(oneRay.add(twoRay)), 3e27, "member ray add");
         assertEq(Ray.unwrap(twoRay.sub(oneRay)), 1e27, "member ray sub");
-        assertEq(Ray.unwrap(oneRay.mul(twoRay)), 2e27, "member ray mul");
-        assertEq(Ray.unwrap(oneRay.div(twoRay)), 0.5e27, "member ray div");
+        assertEq(Ray.unwrap(oneRay.rmul(twoRay)), 2e27, "member ray rmul");
+        assertEq(Ray.unwrap(oneRay.rdiv(twoRay)), 0.5e27, "member ray rdiv");
         assertEq(Ray.unwrap(oneRay.min(twoRay)), 1e27, "member ray min");
         assertEq(Ray.unwrap(oneRay.max(twoRay)), 2e27, "member ray max");
 

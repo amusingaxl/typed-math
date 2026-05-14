@@ -126,6 +126,43 @@ def unsigned_wad_ray_mul_vectors(rng, cases):
     return {"wad": wad, "ray": ray, "expected": [a * b for a, b in zip(wad, ray)]}
 
 
+def unsigned_wad_factor_scale_vectors(rng, cases):
+    wad = []
+    factor = []
+    for _ in range(cases):
+        factor_value = rand_uint(rng, 2**128 - 1, WAD)
+        max_wad = (UINT256_MAX - WAD // 2) // factor_value if factor_value else UINT256_MAX
+        wad_value = rand_uint(rng, min(max_wad, 2**128 - 1), WAD)
+        wad.append(wad_value)
+        factor.append(factor_value)
+
+    return {"wad": wad, "factor": factor, "expected": [unsigned_mul(a, b, WAD) for a, b in zip(wad, factor)]}
+
+
+def unsigned_wad_factor_div_vectors(rng, cases):
+    wad = []
+    factor = []
+    for _ in range(cases):
+        denominator = rand_nonzero_uint(rng, 2**128 - 1, WAD)
+        max_wad = (UINT256_MAX - denominator // 2) // WAD
+        wad.append(rand_uint(rng, max_wad, WAD))
+        factor.append(denominator)
+
+    return {"wad": wad, "factor": factor, "expected": [unsigned_div(a, b, WAD) for a, b in zip(wad, factor)]}
+
+
+def unsigned_wad_factor_div_up_vectors(rng, cases):
+    wad = []
+    factor = []
+    for _ in range(cases):
+        denominator = rand_nonzero_uint(rng, 2**128 - 1, WAD)
+        max_wad = UINT256_MAX // WAD
+        wad.append(rand_uint(rng, max_wad, WAD))
+        factor.append(denominator)
+
+    return {"wad": wad, "factor": factor, "expected": [unsigned_div_up(a, b, WAD) for a, b in zip(wad, factor)]}
+
+
 def unsigned_rad_ray_div_vectors(rng, cases):
     rad = [rand_uint(rng, UINT256_MAX, RAD) for _ in range(cases)]
     ray = [rand_nonzero_uint(rng, 2**128 - 1, RAY) for _ in range(cases)]
@@ -184,6 +221,9 @@ def generate(seed, cases):
         "unsignedRayDiv": unsigned_div_vectors(rng, cases, RAY),
         "unsignedRayDivUp": unsigned_div_up_vectors(rng, cases, RAY),
         "unsignedWadRayMul": unsigned_wad_ray_mul_vectors(rng, cases),
+        "unsignedWadFactorScale": unsigned_wad_factor_scale_vectors(rng, cases),
+        "unsignedWadFactorDiv": unsigned_wad_factor_div_vectors(rng, cases),
+        "unsignedWadFactorDivUp": unsigned_wad_factor_div_up_vectors(rng, cases),
         "unsignedRadRayDiv": unsigned_rad_ray_div_vectors(rng, cases),
         "unsignedRadRayDivUp": unsigned_rad_ray_div_up_vectors(rng, cases),
         "unsignedRadWadDiv": unsigned_rad_wad_div_vectors(rng, cases),

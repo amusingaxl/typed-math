@@ -1,18 +1,20 @@
 # Typed Math
 
-Typed Math is a modern, typed spiritual successor to DS-Math for MakerDAO-style fixed-point units. It preserves DS-Math's core unsigned wad/ray arithmetic semantics while using Solidity user-defined value types, operator overloads, and explicit conversion helpers to make unit mistakes harder to write.
+Typed Math is a modern, typed spiritual successor to DS-Math for MakerDAO-style fixed-point units. It preserves DS-Math's core unsigned factor/ray arithmetic formulas while using Solidity user-defined value types, operator overloads, and explicit conversion helpers to make unit mistakes harder to write.
 
-- `Wad`: unsigned 18-decimal fixed point, scaled by `10**18`
-- `Ray`: unsigned 27-decimal fixed point, scaled by `10**27`
-- `Rad`: unsigned 45-decimal fixed point, scaled by `10**45`
+- `Wad`: unsigned 18-decimal quantity, scaled by `10**18`
+- `WadFactor`: unsigned dimensionless 18-decimal factor, scaled by `10**18`
+- `Ray`: unsigned 27-decimal rate, index, or price factor, scaled by `10**27`
+- `Rad`: unsigned 45-decimal internal accounting quantity, scaled by `10**45`
 
-Typed Math is not a drop-in replacement for DS-Math. Its DS-Math-compatible subset is unsigned same-unit wad/ray multiplication and division: `wmul`, `wdiv`, `rmul`, and `rdiv`. Typed rad arithmetic, unsigned `divUp`, conversion APIs, and member-style helpers are Typed Math extensions.
+Typed Math is not a drop-in replacement for DS-Math. Same scale does not imply same dimension: `Wad` is a quantity, while `WadFactor` is a multiplier such as a fee, penalty, percentage, auction parameter, or ratio. Typed rad arithmetic, unsigned `wdivUp` / `rdivUp`, conversion APIs, and member-style helpers are Typed Math extensions.
 
 ## DS-Math Lineage
 
 DS-Math made fixed-point wad/ray arithmetic practical in production Solidity. Typed Math keeps that semantic core and makes the units first-class types:
 
-- unsigned `Wad * Wad`, `Wad / Wad`, `Ray * Ray`, and `Ray / Ray` use DS-Math's half-up formulas;
+- unsigned `WadFactor * WadFactor`, `WadFactor / WadFactor`, `Ray * Ray`, and `Ray / Ray` use DS-Math's half-up formulas;
+- `Wad.wdiv(Wad) -> WadFactor` models quantity ratios;
 - cross-unit `Wad, Ray -> Rad` and `Rad, Ray|Wad -> Wad|Ray` operations encode Maker-style dimensional intent;
 - conversions are explicit, with exact helpers that revert on precision loss and truncating helpers for intentional loss.
 
@@ -23,6 +25,7 @@ This repository is a Foundry package. Add it as a dependency with your preferred
 ```solidity
 import {
     Wad,
+    WadFactor,
     Ray,
     Rad,
     TypedMath
@@ -32,28 +35,27 @@ import {
 If you vendor the source directly, import from the local path:
 
 ```solidity
-import {Wad, Ray, Rad} from "./TypedMath.sol";
+import {Wad, WadFactor, Ray, Rad} from "./TypedMath.sol";
 ```
 
 ## Basic Usage
 
-Wrap raw scaled integers at the boundary of your system:
+Wrap raw scaled integers at the boundary of your system. Use `WadFactor` for dimensionless factors:
 
 ```solidity
-Wad price = Wad.wrap(1_500e18);
 Wad amount = Wad.wrap(2e18);
+WadFactor fee = TypedMath.bpsToWadFactor(50); // 0.50%
 
-Wad notional = price * amount; // wmul, returns Wad
-uint256 raw = Wad.unwrap(notional);
+Wad charged = amount.wmul(fee); // 0.01e18
+uint256 raw = Wad.unwrap(charged);
 ```
 
-Same-unit arithmetic uses normal Solidity operators:
+Same-unit quantity addition, subtraction, and comparisons use normal Solidity operators:
 
 ```solidity
 Wad total = Wad.wrap(1e18) + Wad.wrap(2e18);
 Wad diff = Wad.wrap(3e18) - Wad.wrap(1e18);
-Wad product = Wad.wrap(2e18) * Wad.wrap(3e18);
-Wad ratio = Wad.wrap(1e18) / Wad.wrap(2e18);
+WadFactor ratio = Wad.wrap(1e18).wdiv(Wad.wrap(2e18));
 
 bool ok = Wad.wrap(1e18) < Wad.wrap(2e18);
 ```
@@ -62,13 +64,15 @@ The same operations are also available through the `TypedMath` namespace:
 
 ```solidity
 Wad total = TypedMath.add(Wad.wrap(1e18), Wad.wrap(2e18));
-Wad product = TypedMath.mul(Wad.wrap(2e18), Wad.wrap(3e18));
-Wad ratio = TypedMath.div(Wad.wrap(1e18), Wad.wrap(2e18));
-Wad roundedUp = TypedMath.divUp(Wad.wrap(1), Wad.wrap(3e18));
+Wad product = TypedMath.wmul(Wad.wrap(2e18), TypedMath.toWadFactor(3));
+WadFactor ratio = TypedMath.wdiv(Wad.wrap(1e18), Wad.wrap(2e18));
+WadFactor roundedUp = TypedMath.wdivUp(Wad.wrap(1), Wad.wrap(3e18));
 Wad lower = TypedMath.min(Wad.wrap(1e18), Wad.wrap(2e18));
 Wad upper = TypedMath.max(Wad.wrap(1e18), Wad.wrap(2e18));
 
-Ray rayProduct = TypedMath.mul(Ray.wrap(2e27), Ray.wrap(3e27));
+WadFactor fivePct = TypedMath.pctToWadFactor(5);
+WadFactor onePct = TypedMath.bpsToWadFactor(1_00);
+Ray rayProduct = TypedMath.rmul(Ray.wrap(2e27), Ray.wrap(3e27));
 Rad radTotal = TypedMath.add(Rad.wrap(1e45), Rad.wrap(2e45));
 ```
 
@@ -76,24 +80,24 @@ And through member-style helpers:
 
 ```solidity
 Wad total = Wad.wrap(1e18).add(Wad.wrap(2e18));
-Wad product = Wad.wrap(2e18).mul(Wad.wrap(3e18));
-Wad ratio = Wad.wrap(1e18).div(Wad.wrap(2e18));
-Wad roundedUp = Wad.wrap(1).divUp(Wad.wrap(3e18));
+Wad product = Wad.wrap(2e18).wmul(TypedMath.toWadFactor(3));
+WadFactor ratio = Wad.wrap(1e18).wdiv(Wad.wrap(2e18));
+WadFactor roundedUp = Wad.wrap(1).wdivUp(Wad.wrap(3e18));
 Wad lower = Wad.wrap(1e18).min(Wad.wrap(2e18));
 Wad upper = Wad.wrap(1e18).max(Wad.wrap(2e18));
 
-Ray rayProduct = Ray.wrap(2e27).mul(Ray.wrap(3e27));
+Ray rayProduct = Ray.wrap(2e27).rmul(Ray.wrap(3e27));
 Rad radTotal = Rad.wrap(1e45).add(Rad.wrap(2e45));
 ```
 
-`Wad * Wad` and `Wad / Wad` use MakerDAO half-up rounding. `Ray * Ray` and `Ray / Ray` do the same at ray scale.
-`divUp` is an explicit helper that rounds up toward positive infinity.
+`Wad * Wad` and `Wad / Wad` are intentionally unavailable as operators. Use `WadFactor` for multiplication and `Wad.wdiv(Wad) -> WadFactor` for ratios. `Ray * Ray` and `Ray / Ray` use MakerDAO half-up rounding at ray scale.
+`wdivUp` and `rdivUp` are explicit helpers that round up toward positive infinity.
 The full normative behavior table lives in [docs/SEMANTICS.md](docs/SEMANTICS.md).
 The audit checklist and formal-check workflow live in [docs/AUDIT.md](docs/AUDIT.md).
 
 ## Cross-Unit Arithmetic
 
-Solidity operator overloading cannot express `Wad * Ray -> Rad` or `Rad / Wad -> Ray` with `/` and `*`. User-defined binary operators must return the same user-defined value type as the left operand, and the second operand must also match that type.
+Solidity operator overloading cannot express `Wad * Ray -> Rad`, `Wad * WadFactor -> Wad`, or `Rad / Wad -> Ray` with `/` and `*`. User-defined binary operators must return the same user-defined value type as the left operand, and the second operand must also match that type.
 
 Typed Math exposes both namespaced functions and member-style helpers for cross-unit operations:
 
@@ -115,64 +119,107 @@ Ray alsoRay = six.div(wad);   // 3e27
 Wad alsoWadUp = Rad.wrap(5).divUp(Ray.wrap(2)); // 3
 ```
 
+## Quantity Ratios
+
+Dividing two quantities produces a dimensionless factor. For wad quantities this
+uses `wdiv` because wad ratios are common in user-facing fixed-point logic:
+
+```solidity
+Wad collateral = Wad.wrap(150e18);
+Wad debt = Wad.wrap(100e18);
+
+WadFactor collateralization = collateral.wdiv(debt); // 1.5e18
+WadFactor collateralizationUp = collateral.wdivUp(debt);
+```
+
+`Rad / Rad` is not an operator, and `Rad.div(Rad)` is not part of the API.
+
 ## Arithmetic Semantics
 
 | Expression | Result | Semantics |
 | --- | --- | --- |
 | `Wad + Wad` | `Wad` | checked integer addition |
-| `Wad - Wad` | `Wad` | checked integer subtraction |
-| `Wad * Wad` | `Wad` | Maker `wmul`: `(x * y + WAD / 2) / WAD` |
-| `Wad / Wad` | `Wad` | Maker `wdiv`: `(x * WAD + y / 2) / y` |
 | `TypedMath.add(Wad, Wad)` | `Wad` | checked integer addition |
-| `TypedMath.sub(Wad, Wad)` | `Wad` | checked integer subtraction |
-| `TypedMath.mul(Wad, Wad)` | `Wad` | Maker `wmul` |
-| `TypedMath.div(Wad, Wad)` | `Wad` | Maker `wdiv` |
-| `TypedMath.divUp(Wad, Wad)` | `Wad` | `ceil((x * WAD) / y)` |
-| `TypedMath.min(Wad, Wad)` | `Wad` | lower raw value |
-| `TypedMath.max(Wad, Wad)` | `Wad` | higher raw value |
 | `Wad.add(Wad)` | `Wad` | checked integer addition |
-| `Wad.sub(Wad)` | `Wad` | checked integer subtraction |
-| `Wad.mul(Wad)` | `Wad` | Maker `wmul` |
-| `Wad.div(Wad)` | `Wad` | Maker `wdiv` |
-| `Wad.divUp(Wad)` | `Wad` | `ceil((x * WAD) / y)` |
-| `Wad.min(Wad)` | `Wad` | lower raw value |
-| `Wad.max(Wad)` | `Wad` | higher raw value |
-| `Ray * Ray` | `Ray` | Maker `rmul`: `(x * y + RAY / 2) / RAY` |
-| `Ray / Ray` | `Ray` | Maker `rdiv`: `(x * RAY + y / 2) / y` |
+| `WadFactor + WadFactor` | `WadFactor` | checked integer addition |
+| `TypedMath.add(WadFactor, WadFactor)` | `WadFactor` | checked integer addition |
+| `WadFactor.add(WadFactor)` | `WadFactor` | checked integer addition |
+| `Ray + Ray` | `Ray` | checked integer addition |
 | `TypedMath.add(Ray, Ray)` | `Ray` | checked integer addition |
-| `TypedMath.sub(Ray, Ray)` | `Ray` | checked integer subtraction |
-| `TypedMath.mul(Ray, Ray)` | `Ray` | Maker `rmul` |
-| `TypedMath.div(Ray, Ray)` | `Ray` | Maker `rdiv` |
-| `TypedMath.divUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` |
-| `TypedMath.min(Ray, Ray)` | `Ray` | lower raw value |
-| `TypedMath.max(Ray, Ray)` | `Ray` | higher raw value |
 | `Ray.add(Ray)` | `Ray` | checked integer addition |
-| `Ray.sub(Ray)` | `Ray` | checked integer subtraction |
-| `Ray.mul(Ray)` | `Ray` | Maker `rmul` |
-| `Ray.div(Ray)` | `Ray` | Maker `rdiv` |
-| `Ray.divUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` |
-| `Ray.min(Ray)` | `Ray` | lower raw value |
-| `Ray.max(Ray)` | `Ray` | higher raw value |
+| `Rad + Rad` | `Rad` | checked integer addition |
 | `TypedMath.add(Rad, Rad)` | `Rad` | checked integer addition |
-| `TypedMath.sub(Rad, Rad)` | `Rad` | checked integer subtraction |
-| `TypedMath.min(Rad, Rad)` | `Rad` | lower raw value |
-| `TypedMath.max(Rad, Rad)` | `Rad` | higher raw value |
 | `Rad.add(Rad)` | `Rad` | checked integer addition |
+| `Wad - Wad` | `Wad` | checked integer subtraction |
+| `TypedMath.sub(Wad, Wad)` | `Wad` | checked integer subtraction |
+| `Wad.sub(Wad)` | `Wad` | checked integer subtraction |
+| `WadFactor - WadFactor` | `WadFactor` | checked integer subtraction |
+| `TypedMath.sub(WadFactor, WadFactor)` | `WadFactor` | checked integer subtraction |
+| `WadFactor.sub(WadFactor)` | `WadFactor` | checked integer subtraction |
+| `Ray - Ray` | `Ray` | checked integer subtraction |
+| `TypedMath.sub(Ray, Ray)` | `Ray` | checked integer subtraction |
+| `Ray.sub(Ray)` | `Ray` | checked integer subtraction |
+| `Rad - Rad` | `Rad` | checked integer subtraction |
+| `TypedMath.sub(Rad, Rad)` | `Rad` | checked integer subtraction |
 | `Rad.sub(Rad)` | `Rad` | checked integer subtraction |
-| `Rad.min(Rad)` | `Rad` | lower raw value |
-| `Rad.max(Rad)` | `Rad` | higher raw value |
 | `TypedMath.mul(Wad, Ray)` | `Rad` | raw multiplication |
-| `TypedMath.mul(Ray, Wad)` | `Rad` | raw multiplication |
-| `TypedMath.div(Rad, Ray)` | `Wad` | raw division |
-| `TypedMath.div(Rad, Wad)` | `Ray` | raw division |
-| `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` |
-| `TypedMath.divUp(Rad, Wad)` | `Ray` | `ceil(rad / wad)` |
 | `Wad.mul(Ray)` | `Rad` | raw multiplication |
+| `TypedMath.mul(Ray, Wad)` | `Rad` | raw multiplication |
 | `Ray.mul(Wad)` | `Rad` | raw multiplication |
+| `TypedMath.wmul(Wad, WadFactor)` | `Wad` | amount scaled by factor |
+| `Wad.wmul(WadFactor)` | `Wad` | amount scaled by factor |
+| `TypedMath.wmul(WadFactor, Wad)` | `Wad` | amount scaled by factor |
+| `WadFactor.wmul(Wad)` | `Wad` | amount scaled by factor |
+| `WadFactor * WadFactor` | `WadFactor` | Maker `wmul` formula |
+| `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | Maker `wmul` formula |
+| `WadFactor.wmul(WadFactor)` | `WadFactor` | Maker `wmul` formula |
+| `Ray * Ray` | `Ray` | Maker `rmul`: `(x * y + RAY / 2) / RAY` |
+| `TypedMath.rmul(Ray, Ray)` | `Ray` | Maker `rmul` |
+| `Ray.rmul(Ray)` | `Ray` | Maker `rmul` |
+| `TypedMath.div(Rad, Ray)` | `Wad` | raw division |
 | `Rad.div(Ray)` | `Wad` | raw division |
+| `TypedMath.div(Rad, Wad)` | `Ray` | raw division |
 | `Rad.div(Wad)` | `Ray` | raw division |
+| `TypedMath.wdiv(Wad, Wad)` | `WadFactor` | quantity ratio |
+| `Wad.wdiv(Wad)` | `WadFactor` | quantity ratio |
+| `TypedMath.wdiv(Wad, WadFactor)` | `Wad` | amount divided by factor |
+| `Wad.wdiv(WadFactor)` | `Wad` | amount divided by factor |
+| `WadFactor / WadFactor` | `WadFactor` | Maker `wdiv` formula |
+| `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | Maker `wdiv` formula |
+| `WadFactor.wdiv(WadFactor)` | `WadFactor` | Maker `wdiv` formula |
+| `Ray / Ray` | `Ray` | Maker `rdiv`: `(x * RAY + y / 2) / y` |
+| `TypedMath.rdiv(Ray, Ray)` | `Ray` | Maker `rdiv` |
+| `Ray.rdiv(Ray)` | `Ray` | Maker `rdiv` |
+| `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` |
 | `Rad.divUp(Ray)` | `Wad` | `ceil(rad / ray)` |
+| `TypedMath.divUp(Rad, Wad)` | `Ray` | `ceil(rad / wad)` |
 | `Rad.divUp(Wad)` | `Ray` | `ceil(rad / wad)` |
+| `TypedMath.wdivUp(Wad, Wad)` | `WadFactor` | quantity ratio, rounded up |
+| `Wad.wdivUp(Wad)` | `WadFactor` | quantity ratio, rounded up |
+| `TypedMath.wdivUp(Wad, WadFactor)` | `Wad` | amount divided by factor, rounded up |
+| `Wad.wdivUp(WadFactor)` | `Wad` | amount divided by factor, rounded up |
+| `TypedMath.wdivUp(WadFactor, WadFactor)` | `WadFactor` | factor ratio, rounded up |
+| `WadFactor.wdivUp(WadFactor)` | `WadFactor` | factor ratio, rounded up |
+| `TypedMath.rdivUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` |
+| `Ray.rdivUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` |
+| `TypedMath.min(Wad, Wad)` | `Wad` | lower raw value |
+| `Wad.min(Wad)` | `Wad` | lower raw value |
+| `WadFactor.min(WadFactor)` | `WadFactor` | lower raw value |
+| `TypedMath.min(WadFactor, WadFactor)` | `WadFactor` | lower raw value |
+| `TypedMath.min(Ray, Ray)` | `Ray` | lower raw value |
+| `Ray.min(Ray)` | `Ray` | lower raw value |
+| `TypedMath.min(Rad, Rad)` | `Rad` | lower raw value |
+| `Rad.min(Rad)` | `Rad` | lower raw value |
+| `TypedMath.max(Wad, Wad)` | `Wad` | higher raw value |
+| `Wad.max(Wad)` | `Wad` | higher raw value |
+| `WadFactor.max(WadFactor)` | `WadFactor` | higher raw value |
+| `TypedMath.max(WadFactor, WadFactor)` | `WadFactor` | higher raw value |
+| `TypedMath.max(Ray, Ray)` | `Ray` | higher raw value |
+| `Ray.max(Ray)` | `Ray` | higher raw value |
+| `TypedMath.max(Rad, Rad)` | `Rad` | higher raw value |
+| `Rad.max(Rad)` | `Rad` | higher raw value |
+| `TypedMath.pctToWadFactor(5)` | `WadFactor` | 5% |
+| `TypedMath.bpsToWadFactor(1_00)` | `WadFactor` | 1%, using two-decimal bps notation |
 
 ## Conversions
 
@@ -186,6 +233,12 @@ Rad oneRad = TypedMath.toRad(1); // 1e45
 Ray ray = TypedMath.toRay(Wad.wrap(2e18)); // 2e27
 Rad radFromWad = TypedMath.toRad(Wad.wrap(2e18)); // 2e45
 Rad radFromRay = TypedMath.toRad(Ray.wrap(2e27)); // 2e45
+
+WadFactor oneFactor = TypedMath.toWadFactor(1); // 1e18, 100%
+WadFactor fivePct = TypedMath.pctToWadFactor(5); // 0.05e18
+WadFactor onePct = TypedMath.bpsToWadFactor(1_00); // 0.01e18
+WadFactor semanticFactor = TypedMath.toWadFactor(Wad.wrap(1.05e18)); // no rescale
+Wad semanticWad = TypedMath.toWad(semanticFactor); // no rescale
 ```
 
 Narrowing conversions are exact by default and revert with `PrecisionLoss` when precision would be lost:
@@ -199,8 +252,8 @@ Use truncation helpers when unsigned precision loss is intentional:
 
 ```solidity
 Wad wad = TypedMath.truncWad(Ray.wrap(1e9 + 1)); // 1
-Ray ray = TypedMath.truncRay(Rad.wrap(1e18 + 1)); // 1
 Wad wadFromRad = TypedMath.truncWad(Rad.wrap(1e27 + 1)); // 1
+Ray ray = TypedMath.truncRay(Rad.wrap(1e18 + 1)); // 1
 ```
 
 ## Raw Values
