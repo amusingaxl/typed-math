@@ -91,7 +91,44 @@ Ray rayProduct = Ray.wrap(2e27).rmul(Ray.wrap(3e27));
 Rad radTotal = Rad.wrap(1e45).add(Rad.wrap(2e45));
 ```
 
-`Wad * Wad` and `Wad / Wad` are intentionally unavailable as operators. Use `WadFactor` for multiplication and `Wad.wdiv(Wad) -> WadFactor` for ratios. `WadFactor` and `Ray` operators truncate toward zero; use named `wmul`, `wdiv`, `rmul`, and `rdiv` when DS-Math half-up rounding is required.
+## Overloaded Operators
+
+Importing `TypedMath.sol` brings the global operator bindings for the typed
+units into scope. Operators are intentionally limited to same-type operations
+because Solidity user-defined operator overloads cannot express mixed-unit
+results such as `Wad * Ray -> Rad` or `Rad / Ray -> Wad`.
+
+| Type | Operators | Result | Semantics |
+| --- | --- | --- | --- |
+| `Wad` | `+`, `-` | `Wad` | checked raw integer addition/subtraction |
+| `Wad` | `==`, `!=`, `<`, `<=`, `>`, `>=` | `bool` | raw integer comparison |
+| `WadFactor` | `+`, `-` | `WadFactor` | checked raw integer addition/subtraction |
+| `WadFactor` | `*` | `WadFactor` | `wmulDown`, equivalent to `(x * y) / WAD` |
+| `WadFactor` | `/` | `WadFactor` | `wdivDown`, equivalent to `(x * WAD) / y` |
+| `WadFactor` | `==`, `!=`, `<`, `<=`, `>`, `>=` | `bool` | raw integer comparison |
+| `Ray` | `+`, `-` | `Ray` | checked raw integer addition/subtraction |
+| `Ray` | `*` | `Ray` | `rmulDown`, equivalent to `(x * y) / RAY` |
+| `Ray` | `/` | `Ray` | `rdivDown`, equivalent to `(x * RAY) / y` |
+| `Ray` | `==`, `!=`, `<`, `<=`, `>`, `>=` | `bool` | raw integer comparison |
+| `Rad` | `+`, `-` | `Rad` | checked raw integer addition/subtraction |
+| `Rad` | `==`, `!=`, `<`, `<=`, `>`, `>=` | `bool` | raw integer comparison |
+
+```solidity
+Wad total = Wad.wrap(1e18) + Wad.wrap(2e18);
+bool underLimit = total <= Wad.wrap(5e18);
+
+WadFactor fee = TypedMath.bpsToWadFactor(50);
+WadFactor penalty = TypedMath.pctToWadFactor(5);
+WadFactor combined = fee + penalty;
+WadFactor compoundedDown = fee * penalty;
+
+Ray next = Ray.wrap(1.01e27) * Ray.wrap(1.02e27);
+Ray quotientDown = next / Ray.wrap(1.01e27);
+
+Rad debt = Rad.wrap(1e45) + Rad.wrap(2e45);
+```
+
+`Wad * Wad` and `Wad / Wad` are intentionally unavailable as operators. Use `WadFactor` for multiplication and `Wad.wdiv(Wad) -> WadFactor` for ratios. `WadFactor` and `Ray` `*` and `/` operators truncate toward zero so quotient/remainder reasoning matches Solidity-style division. Use named `wmul`, `wdiv`, `rmul`, and `rdiv` when DS-Math half-up rounding is required. Use `wdivMod` and `rdivMod` when you need the raw remainder; `%` is intentionally not overloaded.
 `wdivUp` and `rdivUp` are explicit helpers that round up toward positive infinity.
 The full normative behavior table lives in [docs/SEMANTICS.md](docs/SEMANTICS.md).
 The audit checklist and formal-check workflow live in [docs/AUDIT.md](docs/AUDIT.md).
