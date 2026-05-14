@@ -28,13 +28,26 @@ forge test -vvv
 forge test --fuzz-runs 10000
 TYPED_MATH_ORACLE_SEED=typed-math-oracle TYPED_MATH_ORACLE_CASES=64 forge test --match-contract TypedMathOracleTest -vvv
 forge coverage --no-match-coverage TypedMathHalmos
-halmos --match-contract TypedMathHalmos
+halmos
+halmos --config halmos.strict.toml
 ```
 
 The oracle test uses Forge FFI and `tools/generate_typed_math_vectors.py` to
 generate seeded Python BigInt vectors at test time. Record
 `TYPED_MATH_ORACLE_SEED` and `TYPED_MATH_ORACLE_CASES` with any failure so the
 case can be reproduced.
+
+`halmos.toml` defines the default symbolic lane: run every `TypedMathHalmos`
+property with Halmos' default panic policy and statistics enabled. This lane is
+used for broad formula equivalence, including the `uint32` fixed-point formula
+checks.
+
+`halmos.strict.toml` defines the second Halmos command as a strict
+arithmetic-panic lane. It is limited to `check_fullWidth*` and
+`check_symbolic*` properties, which are written to prove expected success/revert
+boundaries around full-width arithmetic, custom division-by-zero errors,
+conversion overflow, and precision-loss errors. This is a separate config file
+because Halmos only accepts one `[global]` profile per TOML config.
 
 ## CI Coverage
 
@@ -44,12 +57,25 @@ case can be reproduced.
 - the full Forge suite;
 - a high-run Forge fuzz pass;
 - a fixed oracle seed sweep;
-- Halmos symbolic checks.
+- the default Halmos symbolic lane;
+- the strict Halmos arithmetic-panic boundary lane.
 
 ## Known Tooling Boundaries
 
 Forge fuzzing samples concrete inputs and should be run with multiple seeds and
 higher run counts before audit handoff. Halmos performs bounded symbolic
-execution; the included properties intentionally use narrower integer widths
-where needed to keep arithmetic inside non-overflowing domains and make the
-proved property precise.
+execution, so the suite separates formula proofs from boundary proofs.
+
+The formula checks intentionally use `uint32` inputs. That is wide enough to
+exercise arbitrary symbolic values in the chosen domain while keeping decimal
+fixed-point intermediates inside a tractable non-overflowing range. The
+full-width and symbolic-boundary checks separately cover `uint256` overflow,
+underflow, division-by-zero, conversion overflow, precision loss, and exact
+rounding boundaries.
+
+Do not run the full suite with `--panic-error-codes '*'` as the required audit
+command. In that mode Halmos also has to prove that every intermediate
+decimal-scale checked arithmetic expression in the formula properties cannot
+overflow, which currently makes those proofs impractical. Strict
+arithmetic-panic checking is instead applied to the properties whose purpose is
+to characterize full-width success/revert boundaries.

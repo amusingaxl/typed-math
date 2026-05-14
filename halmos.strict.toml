@@ -1,0 +1,11 @@
+[global]
+
+# Strict arithmetic-panic lane for the Halmos suite.
+#
+# This intentionally runs only the full-width and symbolic-boundary properties.
+# Those properties characterize expected success/revert boundaries, so treating
+# every Solidity panic as a test failure is useful and tractable here.
+match-contract = "TypedMathHalmos"
+match-test = "^(check_fullWidth|check_symbolic)"
+panic-error-codes = "*"
+statistics = true

@@ -1,0 +1,12 @@
+[global]
+
+# Default lane for `test/TypedMathHalmos.t.sol`.
+#
+# This proves the full symbolic suite with Halmos' default panic policy:
+# assertion panics are failures, while arithmetic panics are only failures when
+# a property explicitly says they should not happen. The strict arithmetic-panic
+# lane is intentionally kept in `halmos.strict.toml`; Halmos config files only
+# support one `[global]` profile.
+match-contract = "TypedMathHalmos"
+panic-error-codes = "0x01"
+statistics = true

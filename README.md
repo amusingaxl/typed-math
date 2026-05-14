@@ -298,8 +298,13 @@ Run the audit-oriented checks locally:
 
 ```sh
 forge test --fuzz-runs 10000
-halmos --match-contract TypedMathHalmos
+halmos
+halmos --config halmos.strict.toml
 ```
+
+`halmos.toml` pins the default symbolic lane to `TypedMathHalmos` and prints
+statistics. `halmos.strict.toml` pins the strict arithmetic-panic lane to the
+full-width and boundary properties.
 
 Format Solidity:
 
