@@ -33,16 +33,21 @@ contract TypedMathHalmos {
     uint256 private constant PANIC_ARITHMETIC = 0x11;
 
     function check_wadFactorMulMatchesFormula(uint32 x, uint32 y) public pure {
-        uint256 expected = _uncheckedRoundMul(uint256(x), uint256(y), WAD);
-        assert(WadFactor.unwrap(WadFactor.wrap(x) * WadFactor.wrap(y)) == expected);
-        assert(WadFactor.unwrap(WadFactor.wrap(x).wmul(WadFactor.wrap(y))) == expected);
+        uint256 expectedRound = _uncheckedRoundMul(uint256(x), uint256(y), WAD);
+        uint256 expectedDown = uint256(x) * uint256(y) / WAD;
+        assert(WadFactor.unwrap(WadFactor.wrap(x) * WadFactor.wrap(y)) == expectedDown);
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wmul(WadFactor.wrap(y))) == expectedRound);
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wmulDown(WadFactor.wrap(y))) == expectedDown);
     }
 
     function check_wadFactorDivMatchesFormula(uint32 x, uint32 y) public pure {
         if (y == 0) return;
-        uint256 expected = _uncheckedRoundScaleDiv(uint256(x), WAD, uint256(y));
-        assert(WadFactor.unwrap(WadFactor.wrap(x) / WadFactor.wrap(y)) == expected);
-        assert(WadFactor.unwrap(WadFactor.wrap(x).wdiv(WadFactor.wrap(y))) == expected);
+        uint256 scaled = uint256(x) * WAD;
+        uint256 expectedRound = _uncheckedRoundScaleDiv(uint256(x), WAD, uint256(y));
+        uint256 expectedDown = scaled / uint256(y);
+        assert(WadFactor.unwrap(WadFactor.wrap(x) / WadFactor.wrap(y)) == expectedDown);
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wdiv(WadFactor.wrap(y))) == expectedRound);
+        assert(WadFactor.unwrap(WadFactor.wrap(x).wdivDown(WadFactor.wrap(y))) == expectedDown);
     }
 
     function check_wadFactorDivUpMatchesFormula(uint32 x, uint32 y) public pure {
@@ -61,15 +66,20 @@ contract TypedMathHalmos {
 
     function check_wadFactorDividesWadMatchesFormula(uint32 x, uint32 factor) public pure {
         if (factor == 0) return;
+        uint256 scaled = uint256(x) * WAD;
         assert(
             Wad.unwrap(Wad.wrap(x).wdiv(WadFactor.wrap(factor)))
                 == _uncheckedRoundScaleDiv(uint256(x), WAD, uint256(factor))
         );
+        assert(Wad.unwrap(Wad.wrap(x).wdivDown(WadFactor.wrap(factor))) == scaled / uint256(factor));
     }
 
     function check_wadRatioMatchesFormula(uint32 x, uint32 y) public pure {
         if (y == 0) return;
+        uint256 scaled = uint256(x) * WAD;
+        uint256 expectedDown = scaled / uint256(y);
         assert(WadFactor.unwrap(Wad.wrap(x).wdiv(Wad.wrap(y))) == _uncheckedRoundScaleDiv(uint256(x), WAD, uint256(y)));
+        assert(WadFactor.unwrap(Wad.wrap(x).wdivDown(Wad.wrap(y))) == expectedDown);
     }
 
     function check_wadRatioDivUpMatchesFormula(uint32 x, uint32 y) public pure {
@@ -78,16 +88,54 @@ contract TypedMathHalmos {
     }
 
     function check_rayMulMatchesFormula(uint32 x, uint32 y) public pure {
-        uint256 expected = _uncheckedRoundMul(uint256(x), uint256(y), RAY);
-        assert(Ray.unwrap(Ray.wrap(x) * Ray.wrap(y)) == expected);
-        assert(Ray.unwrap(Ray.wrap(x).rmul(Ray.wrap(y))) == expected);
+        uint256 expectedRound = _uncheckedRoundMul(uint256(x), uint256(y), RAY);
+        uint256 expectedDown = uint256(x) * uint256(y) / RAY;
+        assert(Ray.unwrap(Ray.wrap(x) * Ray.wrap(y)) == expectedDown);
+        assert(Ray.unwrap(Ray.wrap(x).rmul(Ray.wrap(y))) == expectedRound);
+        assert(Ray.unwrap(Ray.wrap(x).rmulDown(Ray.wrap(y))) == expectedDown);
     }
 
     function check_rayDivMatchesFormula(uint32 x, uint32 y) public pure {
         if (y == 0) return;
-        uint256 expected = _uncheckedRoundScaleDiv(uint256(x), RAY, uint256(y));
-        assert(Ray.unwrap(Ray.wrap(x) / Ray.wrap(y)) == expected);
-        assert(Ray.unwrap(Ray.wrap(x).rdiv(Ray.wrap(y))) == expected);
+        uint256 scaled = uint256(x) * RAY;
+        uint256 expectedRound = _uncheckedRoundScaleDiv(uint256(x), RAY, uint256(y));
+        uint256 expectedDown = scaled / uint256(y);
+        assert(Ray.unwrap(Ray.wrap(x) / Ray.wrap(y)) == expectedDown);
+        assert(Ray.unwrap(Ray.wrap(x).rdiv(Ray.wrap(y))) == expectedRound);
+        assert(Ray.unwrap(Ray.wrap(x).rdivDown(Ray.wrap(y))) == expectedDown);
+    }
+
+    function check_wadFactorDivModReconstructs() public pure {
+        uint256 x = 11;
+        uint256 y = 3;
+        uint256 scaled = x * WAD;
+        uint256 quotient = WadFactor.unwrap(WadFactor.wrap(x).wdivDown(WadFactor.wrap(y)));
+        uint256 remainder = WadFactor.wrap(x).wdivMod(WadFactor.wrap(y));
+        assert(remainder == scaled % y);
+        assert(scaled == y * quotient + remainder);
+        assert(remainder < y);
+    }
+
+    function check_wadRatioDivModReconstructs() public pure {
+        uint256 x = 13;
+        uint256 y = 5;
+        uint256 scaled = x * WAD;
+        uint256 quotient = WadFactor.unwrap(Wad.wrap(x).wdivDown(Wad.wrap(y)));
+        uint256 remainder = Wad.wrap(x).wdivMod(Wad.wrap(y));
+        assert(remainder == scaled % y);
+        assert(scaled == y * quotient + remainder);
+        assert(remainder < y);
+    }
+
+    function check_rayDivModReconstructs() public pure {
+        uint256 x = 17;
+        uint256 y = 7;
+        uint256 scaled = x * RAY;
+        uint256 quotient = Ray.unwrap(Ray.wrap(x).rdivDown(Ray.wrap(y)));
+        uint256 remainder = Ray.wrap(x).rdivMod(Ray.wrap(y));
+        assert(remainder == scaled % y);
+        assert(scaled == y * quotient + remainder);
+        assert(remainder < y);
     }
 
     function check_rayDivUpMatchesFormula(uint32 x, uint32 y) public pure {
@@ -212,6 +260,7 @@ contract TypedMathHalmos {
         _assertRoundMulEnvelope(this.wadFactorWmul, x, 2, WAD / 2);
         _assertRoundMulEnvelope(this.wadAmountWmul, x, 2, WAD / 2);
         _assertRoundMulEnvelope(this.wadFactorAmountWmul, x, 2, WAD / 2);
+        _assertDownMulEnvelope(this.wadFactorWmulDown, x, 2, WAD);
     }
 
     function check_symbolicRmulRoundingOverflowBoundary(uint8 delta) public view {
@@ -222,6 +271,7 @@ contract TypedMathHalmos {
     function check_symbolicRmulProductOverflowBoundary(uint8 delta) public view {
         uint256 x = type(uint256).max / 2 + uint256(delta);
         _assertRoundMulEnvelope(this.rayRmul, x, 2, RAY / 2);
+        _assertDownMulEnvelope(this.rayRmulDown, x, 2, RAY);
     }
 
     function check_symbolicWdivProductOverflowBoundary(uint8 delta) public view {
@@ -229,6 +279,11 @@ contract TypedMathHalmos {
         _assertRoundDivEnvelope(this.wadFactorWdiv, x, 1, WAD);
         _assertRoundDivEnvelope(this.wadRatioWdiv, x, 1, WAD);
         _assertRoundDivEnvelope(this.wadAmountWdiv, x, 1, WAD);
+        _assertDownDivEnvelope(this.wadFactorWdivDown, x, 1, WAD);
+        _assertDownDivEnvelope(this.wadRatioWdivDown, x, 1, WAD);
+        _assertDownDivEnvelope(this.wadAmountWdivDown, x, 1, WAD);
+        _assertModEnvelope(this.wadFactorWdivMod, x, 1, WAD);
+        _assertModEnvelope(this.wadRatioWdivMod, x, 1, WAD);
     }
 
     function check_symbolicWdivRoundingOverflowBoundary(uint8 delta) public view {
@@ -242,6 +297,8 @@ contract TypedMathHalmos {
     function check_symbolicRdivProductOverflowBoundary(uint8 delta) public view {
         uint256 x = type(uint256).max / RAY + uint256(delta);
         _assertRoundDivEnvelope(this.rayRdiv, x, 1, RAY);
+        _assertDownDivEnvelope(this.rayRdivDown, x, 1, RAY);
+        _assertModEnvelope(this.rayRdivMod, x, 1, RAY);
     }
 
     function check_symbolicRdivRoundingOverflowBoundary(uint8 delta) public view {
@@ -368,7 +425,11 @@ contract TypedMathHalmos {
     }
 
     function wadFactorWmul(uint256 x, uint256 y) external pure returns (uint256) {
-        return WadFactor.unwrap(WadFactor.wrap(x) * WadFactor.wrap(y));
+        return WadFactor.unwrap(WadFactor.wrap(x).wmul(WadFactor.wrap(y)));
+    }
+
+    function wadFactorWmulDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return WadFactor.unwrap(WadFactor.wrap(x).wmulDown(WadFactor.wrap(y)));
     }
 
     function wadAmountWmul(uint256 x, uint256 y) external pure returns (uint256) {
@@ -380,11 +441,15 @@ contract TypedMathHalmos {
     }
 
     function rayRmul(uint256 x, uint256 y) external pure returns (uint256) {
-        return Ray.unwrap(Ray.wrap(x) * Ray.wrap(y));
+        return Ray.unwrap(Ray.wrap(x).rmul(Ray.wrap(y)));
+    }
+
+    function rayRmulDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return Ray.unwrap(Ray.wrap(x).rmulDown(Ray.wrap(y)));
     }
 
     function wadFactorWdiv(uint256 x, uint256 y) external pure returns (uint256) {
-        return WadFactor.unwrap(WadFactor.wrap(x) / WadFactor.wrap(y));
+        return WadFactor.unwrap(WadFactor.wrap(x).wdiv(WadFactor.wrap(y)));
     }
 
     function wadRatioWdiv(uint256 x, uint256 y) external pure returns (uint256) {
@@ -396,7 +461,35 @@ contract TypedMathHalmos {
     }
 
     function rayRdiv(uint256 x, uint256 y) external pure returns (uint256) {
-        return Ray.unwrap(Ray.wrap(x) / Ray.wrap(y));
+        return Ray.unwrap(Ray.wrap(x).rdiv(Ray.wrap(y)));
+    }
+
+    function wadFactorWdivDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return WadFactor.unwrap(WadFactor.wrap(x).wdivDown(WadFactor.wrap(y)));
+    }
+
+    function wadRatioWdivDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return WadFactor.unwrap(Wad.wrap(x).wdivDown(Wad.wrap(y)));
+    }
+
+    function wadAmountWdivDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return Wad.unwrap(Wad.wrap(x).wdivDown(WadFactor.wrap(y)));
+    }
+
+    function rayRdivDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return Ray.unwrap(Ray.wrap(x).rdivDown(Ray.wrap(y)));
+    }
+
+    function wadFactorWdivMod(uint256 x, uint256 y) external pure returns (uint256) {
+        return WadFactor.wrap(x).wdivMod(WadFactor.wrap(y));
+    }
+
+    function wadRatioWdivMod(uint256 x, uint256 y) external pure returns (uint256) {
+        return Wad.wrap(x).wdivMod(Wad.wrap(y));
+    }
+
+    function rayRdivMod(uint256 x, uint256 y) external pure returns (uint256) {
+        return Ray.wrap(x).rdivMod(Ray.wrap(y));
     }
 
     function wadFactorWdivUp(uint256 x, uint256 y) external pure returns (uint256) {
@@ -525,6 +618,25 @@ contract TypedMathHalmos {
         }
     }
 
+    function _assertDownMulEnvelope(
+        function(uint256, uint256) external pure returns (uint256) op,
+        uint256 x,
+        uint256 y,
+        uint256 scale
+    ) internal pure {
+        bool succeeds = _mulSafe(x, y);
+
+        try op(x, y) returns (uint256 actual) {
+            assert(succeeds);
+            assert(actual == x * y / scale);
+        } catch Panic(uint256 code) {
+            assert(!succeeds);
+            _assertArithmeticPanic(code);
+        } catch (bytes memory reason) {
+            _assertNoCustomRevert(reason);
+        }
+    }
+
     function _assertRoundDivEnvelope(
         function(uint256, uint256) external pure returns (uint256) op,
         uint256 x,
@@ -538,6 +650,52 @@ contract TypedMathHalmos {
             assert(succeeds);
         } catch Panic(uint256 code) {
             assert(productSafe && y != 0 && !succeeds || !productSafe);
+            _assertArithmeticPanic(code);
+        } catch (bytes memory reason) {
+            assert(productSafe && y == 0);
+            _assertDivisionByZero(reason);
+        }
+    }
+
+    function _assertDownDivEnvelope(
+        function(uint256, uint256) external pure returns (uint256) op,
+        uint256 x,
+        uint256 y,
+        uint256 scale
+    ) internal pure {
+        bool productSafe = _mulSafe(x, scale);
+        bool succeeds = productSafe && y != 0;
+
+        try op(x, y) returns (uint256 actual) {
+            assert(succeeds);
+            assert(actual == x * scale / y);
+        } catch Panic(uint256 code) {
+            assert(!productSafe);
+            _assertArithmeticPanic(code);
+        } catch (bytes memory reason) {
+            assert(productSafe && y == 0);
+            _assertDivisionByZero(reason);
+        }
+    }
+
+    function _assertModEnvelope(
+        function(uint256, uint256) external pure returns (uint256) op,
+        uint256 x,
+        uint256 y,
+        uint256 scale
+    ) internal pure {
+        bool productSafe = _mulSafe(x, scale);
+        bool succeeds = productSafe && y != 0;
+
+        try op(x, y) returns (uint256 actual) {
+            assert(succeeds);
+            uint256 numerator = x * scale;
+            uint256 quotient = numerator / y;
+            assert(actual == numerator % y);
+            assert(numerator == y * quotient + actual);
+            assert(actual < y);
+        } catch Panic(uint256 code) {
+            assert(!productSafe);
             _assertArithmeticPanic(code);
         } catch (bytes memory reason) {
             assert(productSafe && y == 0);

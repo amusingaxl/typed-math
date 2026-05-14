@@ -7,18 +7,18 @@ pragma solidity ^0.8.30;
 /// global operators. Mixed-dimension arithmetic uses `TypedMath` functions or
 /// member-style helpers because Solidity operator overloads cannot bind mixed
 /// user-defined value types.
-/// @custom:ds-math-compatible Unsigned `WadFactor * WadFactor`,
-/// `WadFactor / WadFactor`, `Ray * Ray`, and `Ray / Ray` use the same half-up
-/// formulas as DS-Math `wmul`, `wdiv`, `rmul`, and `rdiv`.
-/// @custom:typed-math-extension `Rad`, cross-unit helpers, unsigned `wdivUp`,
-/// `rdivUp`, and cross-unit `divUp` helpers, same-unit `min`/`max`, `WadFactor`,
-/// member-style helpers,
-/// and conversion helpers are Typed Math extensions and should not be treated
-/// as DS-Math behavior by implication.
+/// @custom:ds-math-compatible Unsigned named helpers `wmul`, `wdiv`, `rmul`,
+/// and `rdiv` use the same half-up formulas as DS-Math.
+/// @custom:typed-math-extension `Rad`, cross-unit helpers, down-rounding
+/// operators and `*Down` helpers, unsigned `wdivUp`, `rdivUp`, and cross-unit
+/// `divUp` helpers, `*Mod` helpers, same-unit `min`/`max`, `WadFactor`,
+/// member-style helpers, and conversion helpers are Typed Math extensions and
+/// should not be treated as DS-Math behavior by implication.
 /// @custom:overflow Solidity checked arithmetic is used throughout. Overflow and
 /// underflow revert with Solidity panic errors unless a function documents a custom
 /// error.
-/// @custom:rounding Fixed-point factor/ray multiplication and division round
+/// @custom:rounding Fixed-point factor/ray operators and `*Down` helpers
+/// truncate toward zero. Named `wmul`, `wdiv`, `rmul`, and `rdiv` helpers round
 /// half up. Cross-unit `rad / wad|ray` divisions truncate toward zero. `wdivUp`,
 /// `rdivUp`, and cross-unit `divUp` helpers round up toward positive infinity.
 /// @custom:conversions Exact narrowing conversions revert with `PrecisionLoss`.
@@ -118,10 +118,22 @@ library TypedMath {
         return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
     }
 
+    /// @notice Multiplies two wad factors and truncates toward zero.
+    /// @dev Equivalent to `(x * y) / WAD`.
+    function wmulDown(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(WadFactor.unwrap(x) * WadFactor.unwrap(y) / WAD);
+    }
+
     /// @notice Multiplies two ray values using MakerDAO rmul half-up rounding.
     /// @dev Equivalent to `(x * y + RAY / 2) / RAY`.
     function rmul(Ray x, Ray y) internal pure returns (Ray) {
         return Ray.wrap(_roundDiv(Ray.unwrap(x) * Ray.unwrap(y), RAY));
+    }
+
+    /// @notice Multiplies two ray values and truncates toward zero.
+    /// @dev Equivalent to `(x * y) / RAY`.
+    function rmulDown(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(Ray.unwrap(x) * Ray.unwrap(y) / RAY);
     }
 
     /// @notice Divides a rad by a ray and returns a wad using raw integer division.
@@ -144,10 +156,28 @@ library TypedMath {
         return WadFactor.wrap(_roundDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
     }
 
+    /// @notice Divides one wad quantity by another and truncates toward zero, returning a wad factor.
+    /// @dev Equivalent to `(x * WAD) / y`.
+    function wdivDown(Wad x, Wad y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_divDown(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+    }
+
+    /// @notice Returns the raw remainder of down-rounding wad quantity division.
+    /// @dev Equivalent to `(x * WAD) % y`.
+    function wdivMod(Wad x, Wad y) internal pure returns (uint256) {
+        return _mod(Wad.unwrap(x) * WAD, Wad.unwrap(y));
+    }
+
     /// @notice Divides a wad quantity by a wad factor using MakerDAO wdiv half-up rounding.
     /// @dev Equivalent to `(x * WAD + factor / 2) / factor`.
     function wdiv(Wad x, WadFactor factor) internal pure returns (Wad) {
         return Wad.wrap(_roundDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+    }
+
+    /// @notice Divides a wad quantity by a wad factor and truncates toward zero.
+    /// @dev Equivalent to `(x * WAD) / factor`.
+    function wdivDown(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(_divDown(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
     }
 
     /// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
@@ -156,10 +186,34 @@ library TypedMath {
         return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
     }
 
+    /// @notice Divides one wad factor by another and truncates toward zero.
+    /// @dev Equivalent to `(x * WAD) / y`.
+    function wdivDown(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_divDown(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+    }
+
+    /// @notice Returns the raw remainder of down-rounding wad factor division.
+    /// @dev Equivalent to `(x * WAD) % y`.
+    function wdivMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
+        return _mod(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y));
+    }
+
     /// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
     /// @dev Equivalent to `(x * RAY + y / 2) / y`.
     function rdiv(Ray x, Ray y) internal pure returns (Ray) {
         return Ray.wrap(_roundDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
+    }
+
+    /// @notice Divides one ray value by another and truncates toward zero.
+    /// @dev Equivalent to `(x * RAY) / y`.
+    function rdivDown(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.wrap(_divDown(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
+    }
+
+    /// @notice Returns the raw remainder of down-rounding ray division.
+    /// @dev Equivalent to `(x * RAY) % y`.
+    function rdivMod(Ray x, Ray y) internal pure returns (uint256) {
+        return _mod(Ray.unwrap(x) * RAY, Ray.unwrap(y));
     }
 
     /// @notice Divides a rad by a ray and returns a wad, rounding up toward positive infinity.
@@ -468,6 +522,20 @@ library TypedMath {
         return remainder == 0 ? quotient : quotient + 1;
     }
 
+    /// @dev Divides unsigned integers, truncating toward zero.
+    function _divDown(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+        if (denominator == 0) revert DivisionByZero();
+
+        return numerator / denominator;
+    }
+
+    /// @dev Returns the unsigned integer division remainder.
+    function _mod(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+        if (denominator == 0) revert DivisionByZero();
+
+        return numerator % denominator;
+    }
+
     /// @dev Divides unsigned integers, rounding half up.
     function _roundDiv(uint256 numerator, uint256 denominator) private pure returns (uint256) {
         if (denominator == 0) revert DivisionByZero();
@@ -536,16 +604,16 @@ function subWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
     return TypedMath.sub(x, y);
 }
 
-/// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
+/// @notice Multiplies two wad factors and truncates toward zero.
 /// @dev Solidity operator-overload shim for `WadFactor * WadFactor`; implementation lives in `TypedMath`.
-function wmulWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
-    return TypedMath.wmul(x, y);
+function wmulDownWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.wmulDown(x, y);
 }
 
-/// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
+/// @notice Divides one wad factor by another and truncates toward zero.
 /// @dev Solidity operator-overload shim for `WadFactor / WadFactor`; implementation lives in `TypedMath`.
-function wdivWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
-    return TypedMath.wdiv(x, y);
+function wdivDownWadFactor(WadFactor x, WadFactor y) pure returns (WadFactor) {
+    return TypedMath.wdivDown(x, y);
 }
 
 /// @notice Returns true when two wad factors have the same raw value.
@@ -596,16 +664,16 @@ function subRay(Ray x, Ray y) pure returns (Ray) {
     return TypedMath.sub(x, y);
 }
 
-/// @notice Multiplies two ray values using MakerDAO rmul half-up rounding.
+/// @notice Multiplies two ray values and truncates toward zero.
 /// @dev Solidity operator-overload shim for `Ray * Ray`; implementation lives in `TypedMath`.
-function rmulRay(Ray x, Ray y) pure returns (Ray) {
-    return TypedMath.rmul(x, y);
+function rmulDownRay(Ray x, Ray y) pure returns (Ray) {
+    return TypedMath.rmulDown(x, y);
 }
 
-/// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
+/// @notice Divides one ray value by another and truncates toward zero.
 /// @dev Solidity operator-overload shim for `Ray / Ray`; implementation lives in `TypedMath`.
-function rdivRay(Ray x, Ray y) pure returns (Ray) {
-    return TypedMath.rdiv(x, y);
+function rdivDownRay(Ray x, Ray y) pure returns (Ray) {
+    return TypedMath.rdivDown(x, y);
 }
 
 /// @notice Returns true when two ray values have the same raw value.
@@ -711,8 +779,8 @@ using TypedMath for Wad global;
 using {
     addWadFactor as +,
     subWadFactor as -,
-    wmulWadFactor as *,
-    wdivWadFactor as /,
+    wmulDownWadFactor as *,
+    wdivDownWadFactor as /,
     eqWadFactor as ==,
     neqWadFactor as !=,
     ltWadFactor as <,
@@ -728,8 +796,8 @@ using TypedMath for WadFactor global;
 using {
     addRay as +,
     subRay as -,
-    rmulRay as *,
-    rdivRay as /,
+    rmulDownRay as *,
+    rdivDownRay as /,
     eqRay as ==,
     neqRay as !=,
     ltRay as <,
@@ -738,7 +806,7 @@ using {
     gteRay as >=
 } for Ray global;
 
-/// @notice Enables `ray.add(ray)`, `ray.sub(ray)`, `ray.rmul(ray)`, `ray.rdiv(ray)`, `ray.rdivUp(ray)`, `ray.min(ray)`, `ray.max(ray)`, and `ray.mul(wad)`.
+/// @notice Enables member-style helpers for `Ray`.
 using TypedMath for Ray global;
 
 /// @notice Enables arithmetic and comparison operators for `Rad` globally.

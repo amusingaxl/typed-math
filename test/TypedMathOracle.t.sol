@@ -116,6 +116,7 @@ contract TypedMathOracleTest is Test {
         uint256[] memory wadDiv = vm.parseJsonUintArray(json, ".unsignedWadFactorDiv.wad");
         uint256[] memory wadDivFactor = vm.parseJsonUintArray(json, ".unsignedWadFactorDiv.factor");
         uint256[] memory expectedWadDiv = vm.parseJsonUintArray(json, ".unsignedWadFactorDiv.expected");
+        uint256[] memory expectedWadDivDown = vm.parseJsonUintArray(json, ".unsignedWadFactorDiv.expectedDown");
         assertEq(wadDiv.length, expectedWadDiv.length, "wad factor div vector length");
 
         for (uint256 i; i < expectedWadDiv.length; ++i) {
@@ -123,6 +124,11 @@ contract TypedMathOracleTest is Test {
                 Wad.unwrap(Wad.wrap(wadDiv[i]).wdiv(WadFactor.wrap(wadDivFactor[i]))),
                 expectedWadDiv[i],
                 "wad factor div oracle"
+            );
+            assertEq(
+                Wad.unwrap(Wad.wrap(wadDiv[i]).wdivDown(WadFactor.wrap(wadDivFactor[i]))),
+                expectedWadDivDown[i],
+                "wad factor div down oracle"
             );
         }
 
@@ -154,20 +160,26 @@ contract TypedMathOracleTest is Test {
     function testUnsignedOperatorNamespaceAndMemberHelpersAgree() public view {
         uint256[] memory x = vm.parseJsonUintArray(json, ".unsignedWadMul.x");
         uint256[] memory y = vm.parseJsonUintArray(json, ".unsignedWadMul.y");
+        uint256[] memory expectedDown = vm.parseJsonUintArray(json, ".unsignedWadMul.expectedDown");
         for (uint256 i; i < x.length; ++i) {
             WadFactor fx = WadFactor.wrap(x[i]);
             WadFactor fy = WadFactor.wrap(y[i]);
-            assertEq(WadFactor.unwrap(fx * fy), WadFactor.unwrap(TypedMath.wmul(fx, fy)), "factor operator namespace");
-            assertEq(WadFactor.unwrap(fx * fy), WadFactor.unwrap(fx.wmul(fy)), "factor operator member");
+            assertEq(WadFactor.unwrap(fx * fy), expectedDown[i], "factor operator down");
+            assertEq(
+                WadFactor.unwrap(fx * fy), WadFactor.unwrap(TypedMath.wmulDown(fx, fy)), "factor operator namespace"
+            );
+            assertEq(WadFactor.unwrap(fx * fy), WadFactor.unwrap(fx.wmulDown(fy)), "factor operator member");
         }
 
         uint256[] memory rayX = vm.parseJsonUintArray(json, ".unsignedRayDiv.x");
         uint256[] memory rayY = vm.parseJsonUintArray(json, ".unsignedRayDiv.y");
+        uint256[] memory rayExpectedDown = vm.parseJsonUintArray(json, ".unsignedRayDiv.expectedDown");
         for (uint256 i; i < rayX.length; ++i) {
             Ray rx = Ray.wrap(rayX[i]);
             Ray ry = Ray.wrap(rayY[i]);
-            assertEq(Ray.unwrap(rx / ry), Ray.unwrap(TypedMath.rdiv(rx, ry)), "ray operator namespace");
-            assertEq(Ray.unwrap(rx / ry), Ray.unwrap(rx.rdiv(ry)), "ray operator member");
+            assertEq(Ray.unwrap(rx / ry), rayExpectedDown[i], "ray operator down");
+            assertEq(Ray.unwrap(rx / ry), Ray.unwrap(TypedMath.rdivDown(rx, ry)), "ray operator namespace");
+            assertEq(Ray.unwrap(rx / ry), Ray.unwrap(rx.rdivDown(ry)), "ray operator member");
         }
 
         uint256[] memory wad = vm.parseJsonUintArray(json, ".unsignedWadRayMul.wad");
@@ -299,11 +311,24 @@ contract TypedMathOracleTest is Test {
         uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
         uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        uint256[] memory expectedDown = vm.parseJsonUintArray(json, string.concat(key, ".expectedDown"));
         assertEq(x.length, expected.length, "unsigned wad mul vector length");
 
         for (uint256 i; i < expected.length; ++i) {
             assertEq(
-                WadFactor.unwrap(WadFactor.wrap(x[i]) * WadFactor.wrap(y[i])), expected[i], "unsigned factor mul oracle"
+                WadFactor.unwrap(WadFactor.wrap(x[i]) * WadFactor.wrap(y[i])),
+                expectedDown[i],
+                "unsigned factor operator mul oracle"
+            );
+            assertEq(
+                WadFactor.unwrap(WadFactor.wrap(x[i]).wmul(WadFactor.wrap(y[i]))),
+                expected[i],
+                "unsigned factor wmul oracle"
+            );
+            assertEq(
+                WadFactor.unwrap(WadFactor.wrap(x[i]).wmulDown(WadFactor.wrap(y[i]))),
+                expectedDown[i],
+                "unsigned factor wmul down oracle"
             );
         }
     }
@@ -312,10 +337,27 @@ contract TypedMathOracleTest is Test {
         uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
         uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        uint256[] memory expectedDown = vm.parseJsonUintArray(json, string.concat(key, ".expectedDown"));
+        uint256[] memory expectedMod = vm.parseJsonUintArray(json, string.concat(key, ".mod"));
         assertEq(x.length, expected.length, "unsigned wad div vector length");
 
         for (uint256 i; i < expected.length; ++i) {
             assertEq(WadFactor.unwrap(Wad.wrap(x[i]).wdiv(Wad.wrap(y[i]))), expected[i], "unsigned wad ratio oracle");
+            assertEq(
+                WadFactor.unwrap(Wad.wrap(x[i]).wdivDown(Wad.wrap(y[i]))),
+                expectedDown[i],
+                "unsigned wad ratio down oracle"
+            );
+            assertEq(Wad.wrap(x[i]).wdivMod(Wad.wrap(y[i])), expectedMod[i], "unsigned wad ratio mod oracle");
+            assertEq(x[i] * 1e18, y[i] * expectedDown[i] + expectedMod[i], "unsigned wad ratio reconstruction");
+            assertLt(expectedMod[i], y[i], "unsigned wad ratio remainder bound");
+
+            WadFactor fx = WadFactor.wrap(x[i]);
+            WadFactor fy = WadFactor.wrap(y[i]);
+            assertEq(WadFactor.unwrap(fx / fy), expectedDown[i], "unsigned factor operator div oracle");
+            assertEq(WadFactor.unwrap(fx.wdiv(fy)), expected[i], "unsigned factor wdiv oracle");
+            assertEq(WadFactor.unwrap(fx.wdivDown(fy)), expectedDown[i], "unsigned factor wdiv down oracle");
+            assertEq(fx.wdivMod(fy), expectedMod[i], "unsigned factor wdiv mod oracle");
         }
     }
 
@@ -334,10 +376,15 @@ contract TypedMathOracleTest is Test {
         uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
         uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        uint256[] memory expectedDown = vm.parseJsonUintArray(json, string.concat(key, ".expectedDown"));
         assertEq(x.length, expected.length, "unsigned ray mul vector length");
 
         for (uint256 i; i < expected.length; ++i) {
-            assertEq(Ray.unwrap(Ray.wrap(x[i]) * Ray.wrap(y[i])), expected[i], "unsigned ray mul oracle");
+            assertEq(Ray.unwrap(Ray.wrap(x[i]) * Ray.wrap(y[i])), expectedDown[i], "unsigned ray operator mul oracle");
+            assertEq(Ray.unwrap(Ray.wrap(x[i]).rmul(Ray.wrap(y[i]))), expected[i], "unsigned ray rmul oracle");
+            assertEq(
+                Ray.unwrap(Ray.wrap(x[i]).rmulDown(Ray.wrap(y[i]))), expectedDown[i], "unsigned ray rmul down oracle"
+            );
         }
     }
 
@@ -345,10 +392,19 @@ contract TypedMathOracleTest is Test {
         uint256[] memory x = vm.parseJsonUintArray(json, string.concat(key, ".x"));
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
         uint256[] memory expected = vm.parseJsonUintArray(json, string.concat(key, ".expected"));
+        uint256[] memory expectedDown = vm.parseJsonUintArray(json, string.concat(key, ".expectedDown"));
+        uint256[] memory expectedMod = vm.parseJsonUintArray(json, string.concat(key, ".mod"));
         assertEq(x.length, expected.length, "unsigned ray div vector length");
 
         for (uint256 i; i < expected.length; ++i) {
-            assertEq(Ray.unwrap(Ray.wrap(x[i]) / Ray.wrap(y[i])), expected[i], "unsigned ray div oracle");
+            assertEq(Ray.unwrap(Ray.wrap(x[i]) / Ray.wrap(y[i])), expectedDown[i], "unsigned ray operator div oracle");
+            assertEq(Ray.unwrap(Ray.wrap(x[i]).rdiv(Ray.wrap(y[i]))), expected[i], "unsigned ray rdiv oracle");
+            assertEq(
+                Ray.unwrap(Ray.wrap(x[i]).rdivDown(Ray.wrap(y[i]))), expectedDown[i], "unsigned ray rdiv down oracle"
+            );
+            assertEq(Ray.wrap(x[i]).rdivMod(Ray.wrap(y[i])), expectedMod[i], "unsigned ray rdiv mod oracle");
+            assertEq(x[i] * 1e27, y[i] * expectedDown[i] + expectedMod[i], "unsigned ray div reconstruction");
+            assertLt(expectedMod[i], y[i], "unsigned ray div remainder bound");
         }
     }
 

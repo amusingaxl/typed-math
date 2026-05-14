@@ -5,7 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {Rad, Ray, TypedMath, Wad, WadFactor} from "../src/TypedMath.sol";
 
 contract TypedMathUnsignedTest is Test {
-    function testWadFactorMulReturnsWadFactorWithMakerRounding() public pure {
+    function testWadFactorOperatorMulReturnsWadFactor() public pure {
         WadFactor one = WadFactor.wrap(1e18);
         WadFactor half = WadFactor.wrap(0.5e18);
 
@@ -14,13 +14,15 @@ contract TypedMathUnsignedTest is Test {
         assertEq(WadFactor.unwrap(result), 0.5e18, "wad factor mul result");
     }
 
-    function testWadFactorMulRoundsHalfUp() public pure {
+    function testWadFactorOperatorMulRoundsDown() public pure {
         WadFactor oneWei = WadFactor.wrap(1);
         WadFactor half = WadFactor.wrap(0.5e18);
 
         WadFactor result = oneWei * half;
 
-        assertEq(WadFactor.unwrap(result), 1, "wad factor mul half-up");
+        assertEq(WadFactor.unwrap(result), 0, "wad factor operator mul down");
+        assertEq(WadFactor.unwrap(oneWei.wmul(half)), 1, "wad factor named wmul half-up");
+        assertEq(WadFactor.unwrap(oneWei.wmulDown(half)), 0, "wad factor named wmul down");
     }
 
     function testWadDivWadReturnsWadFactorWithMakerRounding() public pure {
@@ -32,22 +34,79 @@ contract TypedMathUnsignedTest is Test {
         assertEq(WadFactor.unwrap(result), 1, "wad div half-up");
     }
 
-    function testRayMulRayReturnsRayWithMakerRounding() public pure {
+    function testRayOperatorMulRoundsDown() public pure {
         Ray oneWei = Ray.wrap(1);
         Ray half = Ray.wrap(0.5e27);
 
         Ray result = oneWei * half;
 
-        assertEq(Ray.unwrap(result), 1, "ray mul half-up");
+        assertEq(Ray.unwrap(result), 0, "ray operator mul down");
+        assertEq(Ray.unwrap(oneWei.rmul(half)), 1, "ray named rmul half-up");
+        assertEq(Ray.unwrap(oneWei.rmulDown(half)), 0, "ray named rmul down");
     }
 
-    function testRayDivRayReturnsRayWithMakerRounding() public pure {
+    function testRayOperatorDivRoundsDown() public pure {
         Ray oneWei = Ray.wrap(1);
         Ray two = Ray.wrap(2e27);
 
         Ray result = oneWei / two;
 
-        assertEq(Ray.unwrap(result), 1, "ray div half-up");
+        assertEq(Ray.unwrap(result), 0, "ray operator div down");
+        assertEq(Ray.unwrap(oneWei.rdiv(two)), 1, "ray named rdiv half-up");
+        assertEq(Ray.unwrap(oneWei.rdivDown(two)), 0, "ray named rdiv down");
+    }
+
+    function testWadFactorOperatorDivRoundsDown() public pure {
+        WadFactor oneWei = WadFactor.wrap(1);
+        WadFactor two = WadFactor.wrap(2e18);
+
+        WadFactor result = oneWei / two;
+
+        assertEq(WadFactor.unwrap(result), 0, "wad factor operator div down");
+        assertEq(WadFactor.unwrap(oneWei.wdiv(two)), 1, "wad factor named wdiv half-up");
+        assertEq(WadFactor.unwrap(oneWei.wdivDown(two)), 0, "wad factor named wdiv down");
+    }
+
+    function testWdivDownAndModReconstructScaledNumerator() public pure {
+        Wad x = Wad.wrap(5);
+        Wad y = Wad.wrap(2e18);
+
+        WadFactor q = x.wdivDown(y);
+        uint256 r = x.wdivMod(y);
+        uint256 n = Wad.unwrap(x) * 1e18;
+
+        assertEq(WadFactor.unwrap(q), n / Wad.unwrap(y), "wad quotient");
+        assertEq(r, n % Wad.unwrap(y), "wad remainder");
+        assertEq(n, Wad.unwrap(y) * WadFactor.unwrap(q) + r, "wad reconstruction");
+        assertLt(r, Wad.unwrap(y), "wad remainder bound");
+    }
+
+    function testWadFactorWdivModReconstructsScaledNumerator() public pure {
+        WadFactor x = WadFactor.wrap(5);
+        WadFactor y = WadFactor.wrap(2e18);
+
+        WadFactor q = x.wdivDown(y);
+        uint256 r = x.wdivMod(y);
+        uint256 n = WadFactor.unwrap(x) * 1e18;
+
+        assertEq(WadFactor.unwrap(q), n / WadFactor.unwrap(y), "factor quotient");
+        assertEq(r, n % WadFactor.unwrap(y), "factor remainder");
+        assertEq(n, WadFactor.unwrap(y) * WadFactor.unwrap(q) + r, "factor reconstruction");
+        assertLt(r, WadFactor.unwrap(y), "factor remainder bound");
+    }
+
+    function testRdivModReconstructsScaledNumerator() public pure {
+        Ray x = Ray.wrap(5);
+        Ray y = Ray.wrap(2e27);
+
+        Ray q = x.rdivDown(y);
+        uint256 r = x.rdivMod(y);
+        uint256 n = Ray.unwrap(x) * 1e27;
+
+        assertEq(Ray.unwrap(q), n / Ray.unwrap(y), "ray quotient");
+        assertEq(r, n % Ray.unwrap(y), "ray remainder");
+        assertEq(n, Ray.unwrap(y) * Ray.unwrap(q) + r, "ray reconstruction");
+        assertLt(r, Ray.unwrap(y), "ray remainder bound");
     }
 
     function testWadMulRayReturnsRadByRawMultiplication() public pure {
@@ -175,12 +234,16 @@ contract TypedMathUnsignedTest is Test {
         assertEq(WadFactor.unwrap(TypedMath.add(oneFactor, twoFactor)), 3e18, "typed factor add");
         assertEq(WadFactor.unwrap(TypedMath.sub(twoFactor, oneFactor)), 1e18, "typed factor sub");
         assertEq(WadFactor.unwrap(TypedMath.wmul(oneFactor, twoFactor)), 2e18, "typed factor wmul");
+        assertEq(WadFactor.unwrap(TypedMath.wmulDown(oneFactor, twoFactor)), 2e18, "typed factor wmul down");
         assertEq(WadFactor.unwrap(TypedMath.wdiv(oneFactor, twoFactor)), 0.5e18, "typed factor wdiv");
+        assertEq(WadFactor.unwrap(TypedMath.wdivDown(oneFactor, twoFactor)), 0.5e18, "typed factor wdiv down");
 
         assertEq(Ray.unwrap(TypedMath.add(oneRay, twoRay)), 3e27, "typed ray add");
         assertEq(Ray.unwrap(TypedMath.sub(twoRay, oneRay)), 1e27, "typed ray sub");
         assertEq(Ray.unwrap(TypedMath.rmul(oneRay, twoRay)), 2e27, "typed ray rmul");
+        assertEq(Ray.unwrap(TypedMath.rmulDown(oneRay, twoRay)), 2e27, "typed ray rmul down");
         assertEq(Ray.unwrap(TypedMath.rdiv(oneRay, twoRay)), 0.5e27, "typed ray rdiv");
+        assertEq(Ray.unwrap(TypedMath.rdivDown(oneRay, twoRay)), 0.5e27, "typed ray rdiv down");
         assertEq(Ray.unwrap(TypedMath.min(oneRay, twoRay)), 1e27, "typed ray min");
         assertEq(Ray.unwrap(TypedMath.max(oneRay, twoRay)), 2e27, "typed ray max");
 
@@ -210,12 +273,16 @@ contract TypedMathUnsignedTest is Test {
         assertEq(WadFactor.unwrap(oneFactor.add(twoFactor)), 3e18, "member factor add");
         assertEq(WadFactor.unwrap(twoFactor.sub(oneFactor)), 1e18, "member factor sub");
         assertEq(WadFactor.unwrap(oneFactor.wmul(twoFactor)), 2e18, "member factor wmul");
+        assertEq(WadFactor.unwrap(oneFactor.wmulDown(twoFactor)), 2e18, "member factor wmul down");
         assertEq(WadFactor.unwrap(oneFactor.wdiv(twoFactor)), 0.5e18, "member factor wdiv");
+        assertEq(WadFactor.unwrap(oneFactor.wdivDown(twoFactor)), 0.5e18, "member factor wdiv down");
 
         assertEq(Ray.unwrap(oneRay.add(twoRay)), 3e27, "member ray add");
         assertEq(Ray.unwrap(twoRay.sub(oneRay)), 1e27, "member ray sub");
         assertEq(Ray.unwrap(oneRay.rmul(twoRay)), 2e27, "member ray rmul");
+        assertEq(Ray.unwrap(oneRay.rmulDown(twoRay)), 2e27, "member ray rmul down");
         assertEq(Ray.unwrap(oneRay.rdiv(twoRay)), 0.5e27, "member ray rdiv");
+        assertEq(Ray.unwrap(oneRay.rdivDown(twoRay)), 0.5e27, "member ray rdiv down");
         assertEq(Ray.unwrap(oneRay.min(twoRay)), 1e27, "member ray min");
         assertEq(Ray.unwrap(oneRay.max(twoRay)), 2e27, "member ray max");
 

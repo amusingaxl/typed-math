@@ -16,8 +16,20 @@ def unsigned_mul(x, y, scale):
     return (x * y + scale // 2) // scale
 
 
+def unsigned_mul_down(x, y, scale):
+    return (x * y) // scale
+
+
 def unsigned_div(x, y, scale):
     return (x * scale + y // 2) // y
+
+
+def unsigned_div_down(x, y, scale):
+    return (x * scale) // y
+
+
+def unsigned_div_mod(x, y, scale):
+    return (x * scale) % y
 
 
 def unsigned_div_up(x, y, scale):
@@ -86,7 +98,12 @@ def unsigned_mul_vectors(rng, cases, scale):
     max_operand = 2**128 - 1
     x = [rand_uint(rng, max_operand, scale) for _ in range(cases)]
     y = [rand_uint(rng, max_operand, scale) for _ in range(cases)]
-    return {"x": x, "y": y, "expected": [unsigned_mul(a, b, scale) for a, b in zip(x, y)]}
+    return {
+        "x": x,
+        "y": y,
+        "expected": [unsigned_mul(a, b, scale) for a, b in zip(x, y)],
+        "expectedDown": [unsigned_mul_down(a, b, scale) for a, b in zip(x, y)],
+    }
 
 
 def unsigned_div_vectors(rng, cases, scale):
@@ -98,7 +115,13 @@ def unsigned_div_vectors(rng, cases, scale):
         x.append(rand_uint(rng, max_x, scale))
         y.append(denominator)
 
-    return {"x": x, "y": y, "expected": [unsigned_div(a, b, scale) for a, b in zip(x, y)]}
+    return {
+        "x": x,
+        "y": y,
+        "expected": [unsigned_div(a, b, scale) for a, b in zip(x, y)],
+        "expectedDown": [unsigned_div_down(a, b, scale) for a, b in zip(x, y)],
+        "mod": [unsigned_div_mod(a, b, scale) for a, b in zip(x, y)],
+    }
 
 
 def unsigned_div_up_vectors(rng, cases, scale):
@@ -148,7 +171,12 @@ def unsigned_wad_factor_div_vectors(rng, cases):
         wad.append(rand_uint(rng, max_wad, WAD))
         factor.append(denominator)
 
-    return {"wad": wad, "factor": factor, "expected": [unsigned_div(a, b, WAD) for a, b in zip(wad, factor)]}
+    return {
+        "wad": wad,
+        "factor": factor,
+        "expected": [unsigned_div(a, b, WAD) for a, b in zip(wad, factor)],
+        "expectedDown": [unsigned_div_down(a, b, WAD) for a, b in zip(wad, factor)],
+    }
 
 
 def unsigned_wad_factor_div_up_vectors(rng, cases):
