@@ -189,10 +189,10 @@ sub-100% percentages:
 | Helper | Result | Meaning |
 | --- | --- | --- |
 | `toWadFactor(num, den)` | `(num * 10**18 + den / 2) / den` | arbitrary fraction |
-| `pctToWadFactor(5)` | `0.05e18` | 5% |
-| `bpsToWadFactor(50)` | `0.005e18` | 0.50% |
-| `bpsToWadFactor(1_00)` | `0.01e18` | 1%, using two-decimal bps notation |
-| `bpsToWadFactor(100_00)` | `1e18` | 100%, using two-decimal bps notation |
+| `pctToWadFactor(5)` | raw `0.05e18` | 5% |
+| `bpsToWadFactor(50)` | raw `0.005e18` | 0.50% |
+| `bpsToWadFactor(1_00)` | raw `0.01e18` | 1%, using two-decimal bps notation |
+| `bpsToWadFactor(100_00)` | raw `1e18` | 100%, using two-decimal bps notation |
 
 `toWadFactor(Wad)` and `toWad(WadFactor)` are explicit semantic casts. They
 preserve the raw value and do not rescale.

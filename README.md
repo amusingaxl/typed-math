@@ -47,7 +47,7 @@ Wrap raw scaled integers at the boundary of your system. Use `WadFactor` for dim
 Wad amount = Wad.wrap(2e18);
 WadFactor fee = TypedMath.bpsToWadFactor(50); // 0.50%
 
-Wad charged = amount.wmul(fee); // 0.01e18
+Wad charged = amount.wmul(fee); // raw 0.01e18
 uint256 raw = Wad.unwrap(charged);
 ```
 
@@ -142,19 +142,19 @@ Typed Math exposes both namespaced functions and member-style helpers for cross-
 ```solidity
 Wad wad = Wad.wrap(2e18);
 Ray ray = Ray.wrap(3e27);
-Rad a = TypedMath.mul(wad, ray); // 6e45
-Rad b = wad.mul(ray);            // 6e45
+Rad a = TypedMath.mul(wad, ray); // raw 6e45
+Rad b = wad.mul(ray);            // raw 6e45
 
 Rad six = Rad.wrap(6e45);
 Ray three = Ray.wrap(3e27);
 
-Wad asWad = TypedMath.div(six, three); // 2e18
-Ray asRay = TypedMath.div(six, wad);   // 3e27
-Wad asWadUp = TypedMath.divUp(Rad.wrap(5), Ray.wrap(2)); // 3
+Wad asWad = TypedMath.div(six, three); // raw 2e18
+Ray asRay = TypedMath.div(six, wad);   // raw 3e27
+Wad asWadUp = TypedMath.divUp(Rad.wrap(5), Ray.wrap(2)); // raw 3
 
-Wad alsoWad = six.div(three); // 2e18
-Ray alsoRay = six.div(wad);   // 3e27
-Wad alsoWadUp = Rad.wrap(5).divUp(Ray.wrap(2)); // 3
+Wad alsoWad = six.div(three); // raw 2e18
+Ray alsoRay = six.div(wad);   // raw 3e27
+Wad alsoWadUp = Rad.wrap(5).divUp(Ray.wrap(2)); // raw 3
 ```
 
 ## Quantity Ratios
@@ -166,7 +166,7 @@ uses `wdiv` because wad ratios are common in user-facing fixed-point logic:
 Wad collateral = Wad.wrap(150e18);
 Wad debt = Wad.wrap(100e18);
 
-WadFactor collateralization = collateral.wdiv(debt); // 1.5e18
+WadFactor collateralization = collateral.wdiv(debt); // raw 1.5e18
 WadFactor collateralizationUp = collateral.wdivUp(debt);
 ```
 
@@ -282,34 +282,34 @@ WadFactor collateralizationUp = collateral.wdivUp(debt);
 Widening conversions multiply by the scale difference and are exact:
 
 ```solidity
-Wad oneWad = TypedMath.toWad(1); // 1e18
-Ray oneRay = TypedMath.toRay(1); // 1e27
-Rad oneRad = TypedMath.toRad(1); // 1e45
+Wad oneWad = TypedMath.toWad(1); // raw 1e18
+Ray oneRay = TypedMath.toRay(1); // raw 1e27
+Rad oneRad = TypedMath.toRad(1); // raw 1e45
 
-Ray ray = TypedMath.toRay(Wad.wrap(2e18)); // 2e27
-Rad radFromWad = TypedMath.toRad(Wad.wrap(2e18)); // 2e45
-Rad radFromRay = TypedMath.toRad(Ray.wrap(2e27)); // 2e45
+Ray ray = TypedMath.toRay(Wad.wrap(2e18)); // raw 2e27
+Rad radFromWad = TypedMath.toRad(Wad.wrap(2e18)); // raw 2e45
+Rad radFromRay = TypedMath.toRad(Ray.wrap(2e27)); // raw 2e45
 
-WadFactor oneFactor = TypedMath.toWadFactor(1); // 1e18, 100%
-WadFactor fivePct = TypedMath.pctToWadFactor(5); // 0.05e18
-WadFactor onePct = TypedMath.bpsToWadFactor(1_00); // 0.01e18
-WadFactor semanticFactor = TypedMath.toWadFactor(Wad.wrap(1.05e18)); // no rescale
-Wad semanticWad = TypedMath.toWad(semanticFactor); // no rescale
+WadFactor oneFactor = TypedMath.toWadFactor(1); // raw 1e18, 100%
+WadFactor fivePct = TypedMath.pctToWadFactor(5); // raw 0.05e18
+WadFactor onePct = TypedMath.bpsToWadFactor(1_00); // raw 0.01e18
+WadFactor semanticFactor = TypedMath.toWadFactor(Wad.wrap(1.05e18)); // preserves raw value
+Wad semanticWad = TypedMath.toWad(semanticFactor); // preserves raw value
 ```
 
 Narrowing conversions are exact by default and revert with `PrecisionLoss` when precision would be lost:
 
 ```solidity
-Wad wad = TypedMath.toWad(Ray.wrap(2e27)); // ok
+Wad wad = TypedMath.toWad(Ray.wrap(2e27)); // raw 2e18
 Wad lossy = TypedMath.toWad(Ray.wrap(1e9 + 1)); // reverts
 ```
 
 Use truncation helpers when unsigned precision loss is intentional:
 
 ```solidity
-Wad wad = TypedMath.truncWad(Ray.wrap(1e9 + 1)); // 1
-Wad wadFromRad = TypedMath.truncWad(Rad.wrap(1e27 + 1)); // 1
-Ray ray = TypedMath.truncRay(Rad.wrap(1e18 + 1)); // 1
+Wad wad = TypedMath.truncWad(Ray.wrap(1e9 + 1)); // raw 1
+Wad wadFromRad = TypedMath.truncWad(Rad.wrap(1e27 + 1)); // raw 1
+Ray ray = TypedMath.truncRay(Rad.wrap(1e18 + 1)); // raw 1
 ```
 
 ## Raw Values
