@@ -15,7 +15,8 @@ and division:
 - `Ray / Ray`, equivalent to DS-Math `rdiv`.
 
 Everything else is a Typed Math extension: `Rad`, cross-unit helpers, unsigned
-`divUp` helpers, conversion helpers, and global member syntax.
+`divUp` helpers, same-unit `min`/`max` helpers, conversion helpers, and global
+member syntax.
 
 ## Required Local Checks
 

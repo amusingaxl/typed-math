@@ -82,6 +82,10 @@ contract TypedMathFuzzTest is Test {
         assertEq(Rad.unwrap(TypedMath.add(Rad.wrap(x), Rad.wrap(yAdd))), x + yAdd, "typed rad add");
         assertEq(Rad.unwrap(Rad.wrap(x).sub(Rad.wrap(ySub))), x - ySub, "member rad sub");
         assertEq(Rad.unwrap(TypedMath.sub(Rad.wrap(x), Rad.wrap(ySub))), x - ySub, "typed rad sub");
+        assertEq(Rad.unwrap(Rad.wrap(x).min(Rad.wrap(yRaw))), x < yRaw ? x : yRaw, "member rad min");
+        assertEq(Rad.unwrap(TypedMath.min(Rad.wrap(x), Rad.wrap(yRaw))), x < yRaw ? x : yRaw, "typed rad min");
+        assertEq(Rad.unwrap(Rad.wrap(x).max(Rad.wrap(yRaw))), x > yRaw ? x : yRaw, "member rad max");
+        assertEq(Rad.unwrap(TypedMath.max(Rad.wrap(x), Rad.wrap(yRaw))), x > yRaw ? x : yRaw, "typed rad max");
     }
 
     function testFuzzUnsignedSameUnitAddSubFullDomain(uint256 xRaw, uint256 yRaw) public pure {
@@ -93,11 +97,19 @@ contract TypedMathFuzzTest is Test {
         assertEq(Wad.unwrap(TypedMath.add(Wad.wrap(x), Wad.wrap(yAdd))), x + yAdd, "typed wad add");
         assertEq(Wad.unwrap(Wad.wrap(x).sub(Wad.wrap(ySub))), x - ySub, "member wad sub");
         assertEq(Wad.unwrap(TypedMath.sub(Wad.wrap(x), Wad.wrap(ySub))), x - ySub, "typed wad sub");
+        assertEq(Wad.unwrap(Wad.wrap(x).min(Wad.wrap(yRaw))), x < yRaw ? x : yRaw, "member wad min");
+        assertEq(Wad.unwrap(TypedMath.min(Wad.wrap(x), Wad.wrap(yRaw))), x < yRaw ? x : yRaw, "typed wad min");
+        assertEq(Wad.unwrap(Wad.wrap(x).max(Wad.wrap(yRaw))), x > yRaw ? x : yRaw, "member wad max");
+        assertEq(Wad.unwrap(TypedMath.max(Wad.wrap(x), Wad.wrap(yRaw))), x > yRaw ? x : yRaw, "typed wad max");
 
         assertEq(Ray.unwrap(Ray.wrap(x).add(Ray.wrap(yAdd))), x + yAdd, "member ray add");
         assertEq(Ray.unwrap(TypedMath.add(Ray.wrap(x), Ray.wrap(yAdd))), x + yAdd, "typed ray add");
         assertEq(Ray.unwrap(Ray.wrap(x).sub(Ray.wrap(ySub))), x - ySub, "member ray sub");
         assertEq(Ray.unwrap(TypedMath.sub(Ray.wrap(x), Ray.wrap(ySub))), x - ySub, "typed ray sub");
+        assertEq(Ray.unwrap(Ray.wrap(x).min(Ray.wrap(yRaw))), x < yRaw ? x : yRaw, "member ray min");
+        assertEq(Ray.unwrap(TypedMath.min(Ray.wrap(x), Ray.wrap(yRaw))), x < yRaw ? x : yRaw, "typed ray min");
+        assertEq(Ray.unwrap(Ray.wrap(x).max(Ray.wrap(yRaw))), x > yRaw ? x : yRaw, "member ray max");
+        assertEq(Ray.unwrap(TypedMath.max(Ray.wrap(x), Ray.wrap(yRaw))), x > yRaw ? x : yRaw, "typed ray max");
     }
 
     function testFuzzUnsignedCrossUnitArithmetic(uint256 wadRaw, uint256 rayRaw, uint256 radRaw) public pure {

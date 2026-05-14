@@ -167,14 +167,20 @@ contract TypedMathUnsignedTest is Test {
         assertEq(Wad.unwrap(TypedMath.sub(twoWad, oneWad)), 1e18, "typed wad sub");
         assertEq(Wad.unwrap(TypedMath.mul(oneWad, twoWad)), 2e18, "typed wad mul");
         assertEq(Wad.unwrap(TypedMath.div(oneWad, twoWad)), 0.5e18, "typed wad div");
+        assertEq(Wad.unwrap(TypedMath.min(oneWad, twoWad)), 1e18, "typed wad min");
+        assertEq(Wad.unwrap(TypedMath.max(oneWad, twoWad)), 2e18, "typed wad max");
 
         assertEq(Ray.unwrap(TypedMath.add(oneRay, twoRay)), 3e27, "typed ray add");
         assertEq(Ray.unwrap(TypedMath.sub(twoRay, oneRay)), 1e27, "typed ray sub");
         assertEq(Ray.unwrap(TypedMath.mul(oneRay, twoRay)), 2e27, "typed ray mul");
         assertEq(Ray.unwrap(TypedMath.div(oneRay, twoRay)), 0.5e27, "typed ray div");
+        assertEq(Ray.unwrap(TypedMath.min(oneRay, twoRay)), 1e27, "typed ray min");
+        assertEq(Ray.unwrap(TypedMath.max(oneRay, twoRay)), 2e27, "typed ray max");
 
         assertEq(Rad.unwrap(TypedMath.add(oneRad, twoRad)), 3e45, "typed rad add");
         assertEq(Rad.unwrap(TypedMath.sub(twoRad, oneRad)), 1e45, "typed rad sub");
+        assertEq(Rad.unwrap(TypedMath.min(oneRad, twoRad)), 1e45, "typed rad min");
+        assertEq(Rad.unwrap(TypedMath.max(oneRad, twoRad)), 2e45, "typed rad max");
     }
 
     function testUnsignedSameUnitsCanUseMemberStyle() public pure {
@@ -189,13 +195,19 @@ contract TypedMathUnsignedTest is Test {
         assertEq(Wad.unwrap(twoWad.sub(oneWad)), 1e18, "member wad sub");
         assertEq(Wad.unwrap(oneWad.mul(twoWad)), 2e18, "member wad mul");
         assertEq(Wad.unwrap(oneWad.div(twoWad)), 0.5e18, "member wad div");
+        assertEq(Wad.unwrap(oneWad.min(twoWad)), 1e18, "member wad min");
+        assertEq(Wad.unwrap(oneWad.max(twoWad)), 2e18, "member wad max");
 
         assertEq(Ray.unwrap(oneRay.add(twoRay)), 3e27, "member ray add");
         assertEq(Ray.unwrap(twoRay.sub(oneRay)), 1e27, "member ray sub");
         assertEq(Ray.unwrap(oneRay.mul(twoRay)), 2e27, "member ray mul");
         assertEq(Ray.unwrap(oneRay.div(twoRay)), 0.5e27, "member ray div");
+        assertEq(Ray.unwrap(oneRay.min(twoRay)), 1e27, "member ray min");
+        assertEq(Ray.unwrap(oneRay.max(twoRay)), 2e27, "member ray max");
 
         assertEq(Rad.unwrap(oneRad.add(twoRad)), 3e45, "member rad add");
         assertEq(Rad.unwrap(twoRad.sub(oneRad)), 1e45, "member rad sub");
+        assertEq(Rad.unwrap(oneRad.min(twoRad)), 1e45, "member rad min");
+        assertEq(Rad.unwrap(oneRad.max(twoRad)), 2e45, "member rad max");
     }
 }

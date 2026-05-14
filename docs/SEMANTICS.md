@@ -33,10 +33,11 @@ Typed Math extensions outside DS-Math are:
 - `Rad` typed APIs;
 - cross-unit `wad * ray -> rad` and `rad / ray|wad` helpers;
 - unsigned `divUp` helpers;
+- same-unit `min` and `max` helpers;
 - exact and truncating conversion helpers.
 
-Audits should treat the `Rad`, cross-unit, `divUp`, and conversion APIs as
-Typed Math-specific semantics, not inherited Maker DS-Math behavior.
+Audits should treat the `Rad`, cross-unit, `divUp`, `min`/`max`, and conversion
+APIs as Typed Math-specific semantics, not inherited Maker DS-Math behavior.
 
 ## Operator Availability
 
@@ -69,13 +70,19 @@ errors.
 | `Wad * Wad` | `Wad` | `(x * y + WAD / 2) / WAD` | Maker half-up |
 | `Wad / Wad` | `Wad` | `(x * WAD + y / 2) / y` | Maker half-up |
 | `Wad.divUp(Wad)` / `TypedMath.divUp(Wad, Wad)` | `Wad` | `ceil((x * WAD) / y)` | up toward positive infinity |
+| `Wad.min(Wad)` / `TypedMath.min(Wad, Wad)` | `Wad` | `x <= y ? x : y` | exact raw comparison |
+| `Wad.max(Wad)` / `TypedMath.max(Wad, Wad)` | `Wad` | `x >= y ? x : y` | exact raw comparison |
 | `Ray + Ray` | `Ray` | `x + y` | exact |
 | `Ray - Ray` | `Ray` | `x - y` | exact |
 | `Ray * Ray` | `Ray` | `(x * y + RAY / 2) / RAY` | Maker half-up |
 | `Ray / Ray` | `Ray` | `(x * RAY + y / 2) / y` | Maker half-up |
 | `Ray.divUp(Ray)` / `TypedMath.divUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` | up toward positive infinity |
+| `Ray.min(Ray)` / `TypedMath.min(Ray, Ray)` | `Ray` | `x <= y ? x : y` | exact raw comparison |
+| `Ray.max(Ray)` / `TypedMath.max(Ray, Ray)` | `Ray` | `x >= y ? x : y` | exact raw comparison |
 | `Rad + Rad` | `Rad` | `x + y` | exact |
 | `Rad - Rad` | `Rad` | `x - y` | exact |
+| `Rad.min(Rad)` / `TypedMath.min(Rad, Rad)` | `Rad` | `x <= y ? x : y` | exact raw comparison |
+| `Rad.max(Rad)` / `TypedMath.max(Rad, Rad)` | `Rad` | `x >= y ? x : y` | exact raw comparison |
 | `Wad, Ray` | `Rad` | `wad * ray` | exact raw multiplication |
 | `Ray, Wad` | `Rad` | `ray * wad` | exact raw multiplication |
 | `Rad, Ray` | `Wad` | `rad / ray` | truncates toward zero |

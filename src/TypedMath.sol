@@ -11,8 +11,9 @@ pragma solidity ^0.8.30;
 /// `Ray / Ray` use the same half-up formulas as DS-Math `wmul`, `wdiv`, `rmul`,
 /// and `rdiv`.
 /// @custom:typed-math-extension `Rad`, cross-unit helpers, unsigned `divUp`
-/// helpers, member-style helpers, and conversion helpers are Typed Math
-/// extensions and should not be treated as DS-Math behavior by implication.
+/// helpers, same-unit `min`/`max` helpers, member-style helpers, and conversion
+/// helpers are Typed Math extensions and should not be treated as DS-Math
+/// behavior by implication.
 /// @custom:overflow Solidity checked arithmetic is used throughout. Overflow and
 /// underflow revert with Solidity panic errors unless a function documents a custom
 /// error.
@@ -75,6 +76,16 @@ library TypedMath {
     /// @dev Equivalent to `ceil((x * WAD) / y)`.
     function divUp(Wad x, Wad y) internal pure returns (Wad) {
         return Wad.wrap(_ceilDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+    }
+
+    /// @notice Returns the smaller of two wad values.
+    function min(Wad x, Wad y) internal pure returns (Wad) {
+        return Wad.unwrap(x) <= Wad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two wad values.
+    function max(Wad x, Wad y) internal pure returns (Wad) {
+        return Wad.unwrap(x) >= Wad.unwrap(y) ? x : y;
     }
 
     /// @notice Returns true when two wad values have the same raw value.
@@ -142,6 +153,16 @@ library TypedMath {
         return Ray.wrap(_ceilDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
     }
 
+    /// @notice Returns the smaller of two ray values.
+    function min(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.unwrap(x) <= Ray.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two ray values.
+    function max(Ray x, Ray y) internal pure returns (Ray) {
+        return Ray.unwrap(x) >= Ray.unwrap(y) ? x : y;
+    }
+
     /// @notice Returns true when two ray values have the same raw value.
     function eq(Ray x, Ray y) internal pure returns (bool) {
         return Ray.unwrap(x) == Ray.unwrap(y);
@@ -185,6 +206,16 @@ library TypedMath {
     /// @notice Subtracts one rad value from another.
     function sub(Rad x, Rad y) internal pure returns (Rad) {
         return Rad.wrap(Rad.unwrap(x) - Rad.unwrap(y));
+    }
+
+    /// @notice Returns the smaller of two rad values.
+    function min(Rad x, Rad y) internal pure returns (Rad) {
+        return Rad.unwrap(x) <= Rad.unwrap(y) ? x : y;
+    }
+
+    /// @notice Returns the larger of two rad values.
+    function max(Rad x, Rad y) internal pure returns (Rad) {
+        return Rad.unwrap(x) >= Rad.unwrap(y) ? x : y;
     }
 
     /// @notice Returns true when two rad values have the same raw value.
@@ -502,7 +533,7 @@ using {
     gteWad as >=
 } for Wad global;
 
-/// @notice Enables `wad.add(wad)`, `wad.sub(wad)`, `wad.mul(wad)`, `wad.div(wad)`, `wad.divUp(wad)`, and `wad.mul(ray)`.
+/// @notice Enables `wad.add(wad)`, `wad.sub(wad)`, `wad.mul(wad)`, `wad.div(wad)`, `wad.divUp(wad)`, `wad.min(wad)`, `wad.max(wad)`, and `wad.mul(ray)`.
 using TypedMath for Wad global;
 
 /// @notice Enables arithmetic and comparison operators for `Ray` globally.
@@ -519,7 +550,7 @@ using {
     gteRay as >=
 } for Ray global;
 
-/// @notice Enables `ray.add(ray)`, `ray.sub(ray)`, `ray.mul(ray)`, `ray.div(ray)`, `ray.divUp(ray)`, and `ray.mul(wad)`.
+/// @notice Enables `ray.add(ray)`, `ray.sub(ray)`, `ray.mul(ray)`, `ray.div(ray)`, `ray.divUp(ray)`, `ray.min(ray)`, `ray.max(ray)`, and `ray.mul(wad)`.
 using TypedMath for Ray global;
 
 /// @notice Enables arithmetic and comparison operators for `Rad` globally.
@@ -534,5 +565,5 @@ using {
     gteRad as >=
 } for Rad global;
 
-/// @notice Enables `rad.add(rad)`, `rad.sub(rad)`, `rad.div(ray)`, `rad.divUp(ray)`, `rad.div(wad)`, and `rad.divUp(wad)`.
+/// @notice Enables `rad.add(rad)`, `rad.sub(rad)`, `rad.min(rad)`, `rad.max(rad)`, `rad.div(ray)`, `rad.divUp(ray)`, `rad.div(wad)`, and `rad.divUp(wad)`.
 using TypedMath for Rad global;

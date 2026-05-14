@@ -143,12 +143,8 @@ contract TypedMathOracleTest is Test {
         uint256[] memory y = vm.parseJsonUintArray(json, string.concat(key, ".y"));
         uint256[] memory addExpected = vm.parseJsonUintArray(json, string.concat(key, ".add"));
         uint256[] memory subExpected = vm.parseJsonUintArray(json, string.concat(key, ".sub"));
-        bool[] memory ltExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lt"));
-        bool[] memory lteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lte"));
-        bool[] memory gtExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gt"));
-        bool[] memory gteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gte"));
-        bool[] memory eqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".eq"));
-        bool[] memory neqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".neq"));
+        uint256[] memory minExpected = vm.parseJsonUintArray(json, string.concat(key, ".min"));
+        uint256[] memory maxExpected = vm.parseJsonUintArray(json, string.concat(key, ".max"));
         assertEq(x.length, addExpected.length, "unsigned same-unit vector length");
 
         for (uint256 i; i < x.length; ++i) {
@@ -157,6 +153,43 @@ contract TypedMathOracleTest is Test {
                 Wad b = Wad.wrap(y[i]);
                 assertEq(Wad.unwrap(a + b), addExpected[i], "wad add oracle");
                 assertEq(Wad.unwrap(a - b), subExpected[i], "wad sub oracle");
+                assertEq(Wad.unwrap(a.min(b)), minExpected[i], "wad min oracle");
+                assertEq(Wad.unwrap(a.max(b)), maxExpected[i], "wad max oracle");
+            } else if (unit == 1) {
+                Ray a = Ray.wrap(x[i]);
+                Ray b = Ray.wrap(y[i]);
+                assertEq(Ray.unwrap(a + b), addExpected[i], "ray add oracle");
+                assertEq(Ray.unwrap(a - b), subExpected[i], "ray sub oracle");
+                assertEq(Ray.unwrap(a.min(b)), minExpected[i], "ray min oracle");
+                assertEq(Ray.unwrap(a.max(b)), maxExpected[i], "ray max oracle");
+            } else {
+                Rad a = Rad.wrap(x[i]);
+                Rad b = Rad.wrap(y[i]);
+                assertEq(Rad.unwrap(a + b), addExpected[i], "rad add oracle");
+                assertEq(Rad.unwrap(a - b), subExpected[i], "rad sub oracle");
+                assertEq(Rad.unwrap(a.min(b)), minExpected[i], "rad min oracle");
+                assertEq(Rad.unwrap(a.max(b)), maxExpected[i], "rad max oracle");
+            }
+        }
+
+        _assertUnsignedComparisons(key, unit, x, y);
+    }
+
+    function _assertUnsignedComparisons(string memory key, uint256 unit, uint256[] memory x, uint256[] memory y)
+        internal
+        view
+    {
+        bool[] memory ltExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lt"));
+        bool[] memory lteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".lte"));
+        bool[] memory gtExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gt"));
+        bool[] memory gteExpected = vm.parseJsonBoolArray(json, string.concat(key, ".gte"));
+        bool[] memory eqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".eq"));
+        bool[] memory neqExpected = vm.parseJsonBoolArray(json, string.concat(key, ".neq"));
+
+        for (uint256 i; i < x.length; ++i) {
+            if (unit == 0) {
+                Wad a = Wad.wrap(x[i]);
+                Wad b = Wad.wrap(y[i]);
                 assertEq(a < b, ltExpected[i], "wad lt oracle");
                 assertEq(a <= b, lteExpected[i], "wad lte oracle");
                 assertEq(a > b, gtExpected[i], "wad gt oracle");
@@ -166,8 +199,6 @@ contract TypedMathOracleTest is Test {
             } else if (unit == 1) {
                 Ray a = Ray.wrap(x[i]);
                 Ray b = Ray.wrap(y[i]);
-                assertEq(Ray.unwrap(a + b), addExpected[i], "ray add oracle");
-                assertEq(Ray.unwrap(a - b), subExpected[i], "ray sub oracle");
                 assertEq(a < b, ltExpected[i], "ray lt oracle");
                 assertEq(a <= b, lteExpected[i], "ray lte oracle");
                 assertEq(a > b, gtExpected[i], "ray gt oracle");
@@ -177,8 +208,6 @@ contract TypedMathOracleTest is Test {
             } else {
                 Rad a = Rad.wrap(x[i]);
                 Rad b = Rad.wrap(y[i]);
-                assertEq(Rad.unwrap(a + b), addExpected[i], "rad add oracle");
-                assertEq(Rad.unwrap(a - b), subExpected[i], "rad sub oracle");
                 assertEq(a < b, ltExpected[i], "rad lt oracle");
                 assertEq(a <= b, lteExpected[i], "rad lte oracle");
                 assertEq(a > b, gtExpected[i], "rad gt oracle");

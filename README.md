@@ -65,6 +65,8 @@ Wad total = TypedMath.add(Wad.wrap(1e18), Wad.wrap(2e18));
 Wad product = TypedMath.mul(Wad.wrap(2e18), Wad.wrap(3e18));
 Wad ratio = TypedMath.div(Wad.wrap(1e18), Wad.wrap(2e18));
 Wad roundedUp = TypedMath.divUp(Wad.wrap(1), Wad.wrap(3e18));
+Wad lower = TypedMath.min(Wad.wrap(1e18), Wad.wrap(2e18));
+Wad upper = TypedMath.max(Wad.wrap(1e18), Wad.wrap(2e18));
 
 Ray rayProduct = TypedMath.mul(Ray.wrap(2e27), Ray.wrap(3e27));
 Rad radTotal = TypedMath.add(Rad.wrap(1e45), Rad.wrap(2e45));
@@ -77,6 +79,8 @@ Wad total = Wad.wrap(1e18).add(Wad.wrap(2e18));
 Wad product = Wad.wrap(2e18).mul(Wad.wrap(3e18));
 Wad ratio = Wad.wrap(1e18).div(Wad.wrap(2e18));
 Wad roundedUp = Wad.wrap(1).divUp(Wad.wrap(3e18));
+Wad lower = Wad.wrap(1e18).min(Wad.wrap(2e18));
+Wad upper = Wad.wrap(1e18).max(Wad.wrap(2e18));
 
 Ray rayProduct = Ray.wrap(2e27).mul(Ray.wrap(3e27));
 Rad radTotal = Rad.wrap(1e45).add(Rad.wrap(2e45));
@@ -124,11 +128,15 @@ Wad alsoWadUp = Rad.wrap(5).divUp(Ray.wrap(2)); // 3
 | `TypedMath.mul(Wad, Wad)` | `Wad` | Maker `wmul` |
 | `TypedMath.div(Wad, Wad)` | `Wad` | Maker `wdiv` |
 | `TypedMath.divUp(Wad, Wad)` | `Wad` | `ceil((x * WAD) / y)` |
+| `TypedMath.min(Wad, Wad)` | `Wad` | lower raw value |
+| `TypedMath.max(Wad, Wad)` | `Wad` | higher raw value |
 | `Wad.add(Wad)` | `Wad` | checked integer addition |
 | `Wad.sub(Wad)` | `Wad` | checked integer subtraction |
 | `Wad.mul(Wad)` | `Wad` | Maker `wmul` |
 | `Wad.div(Wad)` | `Wad` | Maker `wdiv` |
 | `Wad.divUp(Wad)` | `Wad` | `ceil((x * WAD) / y)` |
+| `Wad.min(Wad)` | `Wad` | lower raw value |
+| `Wad.max(Wad)` | `Wad` | higher raw value |
 | `Ray * Ray` | `Ray` | Maker `rmul`: `(x * y + RAY / 2) / RAY` |
 | `Ray / Ray` | `Ray` | Maker `rdiv`: `(x * RAY + y / 2) / y` |
 | `TypedMath.add(Ray, Ray)` | `Ray` | checked integer addition |
@@ -136,15 +144,23 @@ Wad alsoWadUp = Rad.wrap(5).divUp(Ray.wrap(2)); // 3
 | `TypedMath.mul(Ray, Ray)` | `Ray` | Maker `rmul` |
 | `TypedMath.div(Ray, Ray)` | `Ray` | Maker `rdiv` |
 | `TypedMath.divUp(Ray, Ray)` | `Ray` | `ceil((x * RAY) / y)` |
+| `TypedMath.min(Ray, Ray)` | `Ray` | lower raw value |
+| `TypedMath.max(Ray, Ray)` | `Ray` | higher raw value |
 | `Ray.add(Ray)` | `Ray` | checked integer addition |
 | `Ray.sub(Ray)` | `Ray` | checked integer subtraction |
 | `Ray.mul(Ray)` | `Ray` | Maker `rmul` |
 | `Ray.div(Ray)` | `Ray` | Maker `rdiv` |
 | `Ray.divUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` |
+| `Ray.min(Ray)` | `Ray` | lower raw value |
+| `Ray.max(Ray)` | `Ray` | higher raw value |
 | `TypedMath.add(Rad, Rad)` | `Rad` | checked integer addition |
 | `TypedMath.sub(Rad, Rad)` | `Rad` | checked integer subtraction |
+| `TypedMath.min(Rad, Rad)` | `Rad` | lower raw value |
+| `TypedMath.max(Rad, Rad)` | `Rad` | higher raw value |
 | `Rad.add(Rad)` | `Rad` | checked integer addition |
 | `Rad.sub(Rad)` | `Rad` | checked integer subtraction |
+| `Rad.min(Rad)` | `Rad` | lower raw value |
+| `Rad.max(Rad)` | `Rad` | higher raw value |
 | `TypedMath.mul(Wad, Ray)` | `Rad` | raw multiplication |
 | `TypedMath.mul(Ray, Wad)` | `Rad` | raw multiplication |
 | `TypedMath.div(Rad, Ray)` | `Wad` | raw division |

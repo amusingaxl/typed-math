@@ -71,6 +71,8 @@ def unsigned_same_unit_vectors(rng, cases, scale):
         "y": y,
         "add": [a + b for a, b in zip(x, y)],
         "sub": [a - b for a, b in zip(x, y)],
+        "min": [min(a, b) for a, b in zip(x, y)],
+        "max": [max(a, b) for a, b in zip(x, y)],
         "lt": [a < b for a, b in zip(x, y)],
         "lte": [a <= b for a, b in zip(x, y)],
         "gt": [a > b for a, b in zip(x, y)],

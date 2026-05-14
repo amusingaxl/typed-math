@@ -57,6 +57,23 @@ contract TypedMathHalmos {
         assert((wadX != wadY) == (x != y));
     }
 
+    function check_unsignedMinMaxMatchRawValues(uint128 x, uint128 y) public pure {
+        Wad wadX = Wad.wrap(x);
+        Wad wadY = Wad.wrap(y);
+        assert(Wad.unwrap(wadX.min(wadY)) == (x <= y ? x : y));
+        assert(Wad.unwrap(wadX.max(wadY)) == (x >= y ? x : y));
+
+        Ray rayX = Ray.wrap(x);
+        Ray rayY = Ray.wrap(y);
+        assert(Ray.unwrap(rayX.min(rayY)) == (x <= y ? x : y));
+        assert(Ray.unwrap(rayX.max(rayY)) == (x >= y ? x : y));
+
+        Rad radX = Rad.wrap(x);
+        Rad radY = Rad.wrap(y);
+        assert(Rad.unwrap(radX.min(radY)) == (x <= y ? x : y));
+        assert(Rad.unwrap(radX.max(radY)) == (x >= y ? x : y));
+    }
+
     function check_unsignedCrossUnitMulMatchesRaw(uint32 wadRaw, uint32 rayRaw) public pure {
         Wad wad = Wad.wrap(wadRaw);
         Ray ray = Ray.wrap(rayRaw);
