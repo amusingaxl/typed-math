@@ -88,6 +88,10 @@ behavior close to Solidity integer arithmetic: quotient-only operations expose
 the truncated quotient, and any discarded amount is available through explicit
 raw remainder helpers.
 
+Typed Math uses `Down` and `Up` in public helper names. Because this API is
+unsigned-only, `Down` is equivalent to floor/truncation toward zero, and `Up`
+is equivalent to ceil/toward positive infinity.
+
 The DS-Math half-up formulas remain available through the named `wmul`,
 `wdiv`, `rmul`, and `rdiv` helpers. Use those names when DS-Math rounding is
 required.

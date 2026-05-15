@@ -129,7 +129,8 @@ Rad debt = Rad.wrap(1e45) + Rad.wrap(2e45);
 ```
 
 `Wad * Wad` and `Wad / Wad` are intentionally unavailable as operators. Use `WadFactor` for multiplication and `Wad.wdiv(Wad) -> WadFactor` for ratios. `WadFactor` and `Ray` `*` and `/` operators truncate toward zero so quotient/remainder reasoning matches Solidity-style division. Use named `wmul`, `wdiv`, `rmul`, and `rdiv` when DS-Math half-up rounding is required. Use `wdivMod` and `rdivMod` when you need the raw remainder; `%` is intentionally not overloaded.
-`wdivUp` and `rdivUp` are explicit helpers that round up toward positive infinity.
+
+Typed Math uses `Down` and `Up` in public helper names. For this unsigned-only API, `Down` means floor/truncation toward zero, and `Up` means ceil/toward positive infinity.
 The full normative behavior table lives in [docs/SEMANTICS.md](docs/SEMANTICS.md).
 The audit checklist and formal-check workflow live in [docs/AUDIT.md](docs/AUDIT.md).
 

@@ -103,19 +103,19 @@ library TypedMath {
     /// @notice Multiplies a wad quantity by a wad factor using MakerDAO wmul half-up rounding.
     /// @dev Equivalent to `(x * factor + WAD / 2) / WAD`.
     function wmul(Wad x, WadFactor factor) internal pure returns (Wad) {
-        return Wad.wrap(_roundDiv(Wad.unwrap(x) * WadFactor.unwrap(factor), WAD));
+        return Wad.wrap(_divRoundHalfUp(Wad.unwrap(x) * WadFactor.unwrap(factor), WAD));
     }
 
     /// @notice Multiplies a wad factor by a wad quantity using MakerDAO wmul half-up rounding.
     /// @dev Equivalent to `(factor * x + WAD / 2) / WAD`.
     function wmul(WadFactor factor, Wad x) internal pure returns (Wad) {
-        return Wad.wrap(_roundDiv(WadFactor.unwrap(factor) * Wad.unwrap(x), WAD));
+        return Wad.wrap(_divRoundHalfUp(WadFactor.unwrap(factor) * Wad.unwrap(x), WAD));
     }
 
     /// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
     /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
     function wmul(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
+        return WadFactor.wrap(_divRoundHalfUp(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
     }
 
     /// @notice Multiplies a wad quantity by a wad factor and truncates toward zero.
@@ -139,7 +139,7 @@ library TypedMath {
     /// @notice Multiplies two ray values using MakerDAO rmul half-up rounding.
     /// @dev Equivalent to `(x * y + RAY / 2) / RAY`.
     function rmul(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap(_roundDiv(Ray.unwrap(x) * Ray.unwrap(y), RAY));
+        return Ray.wrap(_divRoundHalfUp(Ray.unwrap(x) * Ray.unwrap(y), RAY));
     }
 
     /// @notice Multiplies two ray values and truncates toward zero.
@@ -165,19 +165,19 @@ library TypedMath {
     /// @notice Divides one wad quantity by another using MakerDAO wdiv half-up rounding and returns a wad factor.
     /// @dev Equivalent to `(x * WAD + y / 2) / y`.
     function wdiv(Wad x, Wad y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_roundDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+        return WadFactor.wrap(_divRoundHalfUp(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
     }
 
     /// @notice Divides a wad quantity by a wad factor using MakerDAO wdiv half-up rounding.
     /// @dev Equivalent to `(x * WAD + factor / 2) / factor`.
     function wdiv(Wad x, WadFactor factor) internal pure returns (Wad) {
-        return Wad.wrap(_roundDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+        return Wad.wrap(_divRoundHalfUp(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
     }
 
     /// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
     /// @dev Equivalent to `(x * WAD + y / 2) / y`.
     function wdiv(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+        return WadFactor.wrap(_divRoundHalfUp(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
     }
 
     /// @notice Divides one wad quantity by another and truncates toward zero, returning a wad factor.
@@ -201,19 +201,19 @@ library TypedMath {
     /// @notice Returns the raw remainder of down-rounding wad quantity division.
     /// @dev Equivalent to `(x * WAD) % y`.
     function wdivMod(Wad x, Wad y) internal pure returns (uint256) {
-        return _mod(Wad.unwrap(x) * WAD, Wad.unwrap(y));
+        return _divMod(Wad.unwrap(x) * WAD, Wad.unwrap(y));
     }
 
     /// @notice Returns the raw remainder of down-rounding wad factor division.
     /// @dev Equivalent to `(x * WAD) % y`.
     function wdivMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
-        return _mod(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y));
+        return _divMod(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y));
     }
 
     /// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
     /// @dev Equivalent to `(x * RAY + y / 2) / y`.
     function rdiv(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap(_roundDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
+        return Ray.wrap(_divRoundHalfUp(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
     }
 
     /// @notice Divides one ray value by another and truncates toward zero.
@@ -225,41 +225,41 @@ library TypedMath {
     /// @notice Returns the raw remainder of down-rounding ray division.
     /// @dev Equivalent to `(x * RAY) % y`.
     function rdivMod(Ray x, Ray y) internal pure returns (uint256) {
-        return _mod(Ray.unwrap(x) * RAY, Ray.unwrap(y));
+        return _divMod(Ray.unwrap(x) * RAY, Ray.unwrap(y));
     }
 
     /// @notice Divides a rad by a ray and returns a wad, rounding up toward positive infinity.
     function divUp(Rad x, Ray y) internal pure returns (Wad) {
-        return Wad.wrap(_ceilDiv(Rad.unwrap(x), Ray.unwrap(y)));
+        return Wad.wrap(_divUp(Rad.unwrap(x), Ray.unwrap(y)));
     }
 
     /// @notice Divides a rad by a wad and returns a ray, rounding up toward positive infinity.
     function divUp(Rad x, Wad y) internal pure returns (Ray) {
-        return Ray.wrap(_ceilDiv(Rad.unwrap(x), Wad.unwrap(y)));
+        return Ray.wrap(_divUp(Rad.unwrap(x), Wad.unwrap(y)));
     }
 
     /// @notice Divides one wad quantity by another and returns a wad factor, rounding up.
     /// @dev Equivalent to `ceil((x * WAD) / y)`.
     function wdivUp(Wad x, Wad y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_ceilDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+        return WadFactor.wrap(_divUp(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
     }
 
     /// @notice Divides a wad quantity by a wad factor, rounding up.
     /// @dev Equivalent to `ceil((x * WAD) / factor)`.
     function wdivUp(Wad x, WadFactor factor) internal pure returns (Wad) {
-        return Wad.wrap(_ceilDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+        return Wad.wrap(_divUp(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
     }
 
     /// @notice Divides one wad factor by another, rounding up.
     /// @dev Equivalent to `ceil((x * WAD) / y)`.
     function wdivUp(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_ceilDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+        return WadFactor.wrap(_divUp(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
     }
 
     /// @notice Divides one ray value by another, rounding up toward positive infinity.
     /// @dev Equivalent to `ceil((x * RAY) / y)`.
     function rdivUp(Ray x, Ray y) internal pure returns (Ray) {
-        return Ray.wrap(_ceilDiv(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
+        return Ray.wrap(_divUp(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
     }
 
     /// @notice Converts an unscaled unsigned integer to wad by multiplying by 10**18.
@@ -345,7 +345,7 @@ library TypedMath {
     /// @notice Converts a fraction to a wad factor using half-up rounding.
     /// @dev `toWadFactor(1, 100)` represents 1%.
     function toWadFactor(uint256 numerator, uint256 denominator) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_roundDiv(numerator * WAD, denominator));
+        return WadFactor.wrap(_divRoundHalfUp(numerator * WAD, denominator));
     }
 
     /// @notice Explicitly treats a wad quantity as a wad factor without rescaling.
@@ -525,15 +525,6 @@ library TypedMath {
         return Rad.unwrap(x) >= Rad.unwrap(y);
     }
 
-    /// @dev Divides unsigned integers, rounding up.
-    function _ceilDiv(uint256 numerator, uint256 denominator) private pure returns (uint256) {
-        if (denominator == 0) revert DivisionByZero();
-
-        uint256 quotient = numerator / denominator;
-        uint256 remainder = numerator % denominator;
-        return remainder == 0 ? quotient : quotient + 1;
-    }
-
     /// @dev Divides unsigned integers, truncating toward zero.
     function _divDown(uint256 numerator, uint256 denominator) private pure returns (uint256) {
         if (denominator == 0) revert DivisionByZero();
@@ -541,18 +532,27 @@ library TypedMath {
         return numerator / denominator;
     }
 
-    /// @dev Returns the unsigned integer division remainder.
-    function _mod(uint256 numerator, uint256 denominator) private pure returns (uint256) {
-        if (denominator == 0) revert DivisionByZero();
-
-        return numerator % denominator;
-    }
-
     /// @dev Divides unsigned integers, rounding half up.
-    function _roundDiv(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+    function _divRoundHalfUp(uint256 numerator, uint256 denominator) private pure returns (uint256) {
         if (denominator == 0) revert DivisionByZero();
 
         return (numerator + denominator / 2) / denominator;
+    }
+
+    /// @dev Divides unsigned integers, rounding up.
+    function _divUp(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+        if (denominator == 0) revert DivisionByZero();
+
+        uint256 quotient = numerator / denominator;
+        uint256 remainder = numerator % denominator;
+        return remainder == 0 ? quotient : quotient + 1;
+    }
+
+    /// @dev Returns the unsigned integer division remainder.
+    function _divMod(uint256 numerator, uint256 denominator) private pure returns (uint256) {
+        if (denominator == 0) revert DivisionByZero();
+
+        return numerator % denominator;
     }
 }
 

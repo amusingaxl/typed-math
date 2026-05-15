@@ -27,6 +27,9 @@ behavior with Solidity integer division and keeps quotient/remainder
 reconstruction explicit for `wdivMod(Wad, Wad)`,
 `wdivMod(WadFactor, WadFactor)`, and `rdivMod(Ray, Ray)`:
 
+For this unsigned-only API, public `Down` helpers are floor/truncation-toward-zero
+helpers, and public `Up` helpers are ceil/toward-positive-infinity helpers.
+
 ```text
 N = x * SCALE
 q = divDown(x, y)
