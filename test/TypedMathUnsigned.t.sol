@@ -25,6 +25,18 @@ contract TypedMathUnsignedTest is Test {
         assertEq(WadFactor.unwrap(oneWei.wmulDown(half)), 0, "wad factor named wmul down");
     }
 
+    function testWadFactorScalingCanRoundDown() public pure {
+        Wad oneWei = Wad.wrap(1);
+        WadFactor half = WadFactor.wrap(0.5e18);
+
+        assertEq(Wad.unwrap(oneWei.wmul(half)), 1, "wad factor named wmul half-up");
+        assertEq(Wad.unwrap(half.wmul(oneWei)), 1, "factor wad named wmul half-up");
+        assertEq(Wad.unwrap(oneWei.wmulDown(half)), 0, "wad factor named wmul down");
+        assertEq(Wad.unwrap(half.wmulDown(oneWei)), 0, "factor wad named wmul down");
+        assertEq(Wad.unwrap(TypedMath.wmulDown(oneWei, half)), 0, "typed wad factor wmul down");
+        assertEq(Wad.unwrap(TypedMath.wmulDown(half, oneWei)), 0, "typed factor wad wmul down");
+    }
+
     function testWadDivWadReturnsWadFactorWithMakerRounding() public pure {
         Wad oneWei = Wad.wrap(1);
         Wad two = Wad.wrap(2e18);
@@ -227,7 +239,9 @@ contract TypedMathUnsignedTest is Test {
         assertEq(Wad.unwrap(TypedMath.add(oneWad, twoWad)), 3e18, "typed wad add");
         assertEq(Wad.unwrap(TypedMath.sub(twoWad, oneWad)), 1e18, "typed wad sub");
         assertEq(Wad.unwrap(TypedMath.wmul(oneWad, twoFactor)), 2e18, "typed wad factor mul");
+        assertEq(Wad.unwrap(TypedMath.wmulDown(oneWad, twoFactor)), 2e18, "typed wad factor mul down");
         assertEq(Wad.unwrap(TypedMath.wmul(twoFactor, oneWad)), 2e18, "typed factor wad mul");
+        assertEq(Wad.unwrap(TypedMath.wmulDown(twoFactor, oneWad)), 2e18, "typed factor wad mul down");
         assertEq(WadFactor.unwrap(TypedMath.wdiv(oneWad, twoWad)), 0.5e18, "typed wad ratio");
         assertEq(Wad.unwrap(TypedMath.min(oneWad, twoWad)), 1e18, "typed wad min");
         assertEq(Wad.unwrap(TypedMath.max(oneWad, twoWad)), 2e18, "typed wad max");
@@ -266,7 +280,9 @@ contract TypedMathUnsignedTest is Test {
         assertEq(Wad.unwrap(oneWad.add(twoWad)), 3e18, "member wad add");
         assertEq(Wad.unwrap(twoWad.sub(oneWad)), 1e18, "member wad sub");
         assertEq(Wad.unwrap(oneWad.wmul(twoFactor)), 2e18, "member wad factor mul");
+        assertEq(Wad.unwrap(oneWad.wmulDown(twoFactor)), 2e18, "member wad factor mul down");
         assertEq(Wad.unwrap(twoFactor.wmul(oneWad)), 2e18, "member factor wad mul");
+        assertEq(Wad.unwrap(twoFactor.wmulDown(oneWad)), 2e18, "member factor wad mul down");
         assertEq(WadFactor.unwrap(oneWad.wdiv(twoWad)), 0.5e18, "member wad ratio");
         assertEq(Wad.unwrap(oneWad.min(twoWad)), 1e18, "member wad min");
         assertEq(Wad.unwrap(oneWad.max(twoWad)), 2e18, "member wad max");

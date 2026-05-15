@@ -102,6 +102,7 @@ contract TypedMathOracleTest is Test {
         uint256[] memory wad = vm.parseJsonUintArray(json, ".unsignedWadFactorScale.wad");
         uint256[] memory wadFactor = vm.parseJsonUintArray(json, ".unsignedWadFactorScale.factor");
         uint256[] memory expectedWad = vm.parseJsonUintArray(json, ".unsignedWadFactorScale.expected");
+        uint256[] memory expectedWadDown = vm.parseJsonUintArray(json, ".unsignedWadFactorScale.expectedDown");
         assertEq(wad.length, expectedWad.length, "wad factor vector length");
 
         for (uint256 i; i < expectedWad.length; ++i) {
@@ -110,6 +111,16 @@ contract TypedMathOracleTest is Test {
             );
             assertEq(
                 Wad.unwrap(WadFactor.wrap(wadFactor[i]).wmul(Wad.wrap(wad[i]))), expectedWad[i], "factor wad oracle"
+            );
+            assertEq(
+                Wad.unwrap(Wad.wrap(wad[i]).wmulDown(WadFactor.wrap(wadFactor[i]))),
+                expectedWadDown[i],
+                "wad factor down oracle"
+            );
+            assertEq(
+                Wad.unwrap(WadFactor.wrap(wadFactor[i]).wmulDown(Wad.wrap(wad[i]))),
+                expectedWadDown[i],
+                "factor wad down oracle"
             );
         }
 

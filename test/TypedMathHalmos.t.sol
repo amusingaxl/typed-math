@@ -60,8 +60,11 @@ contract TypedMathHalmos {
 
     function check_wadFactorScalesWadMatchesFormula(uint32 x, uint32 factor) public pure {
         uint256 expected = _uncheckedRoundMul(uint256(x), uint256(factor), WAD);
+        uint256 expectedDown = uint256(x) * uint256(factor) / WAD;
         assert(Wad.unwrap(Wad.wrap(x).wmul(WadFactor.wrap(factor))) == expected);
         assert(Wad.unwrap(WadFactor.wrap(factor).wmul(Wad.wrap(x))) == expected);
+        assert(Wad.unwrap(Wad.wrap(x).wmulDown(WadFactor.wrap(factor))) == expectedDown);
+        assert(Wad.unwrap(WadFactor.wrap(factor).wmulDown(Wad.wrap(x))) == expectedDown);
     }
 
     function check_wadFactorDividesWadMatchesFormula(uint32 x, uint32 factor) public pure {
@@ -261,6 +264,8 @@ contract TypedMathHalmos {
         _assertRoundMulEnvelope(this.wadAmountWmul, x, 2, WAD / 2);
         _assertRoundMulEnvelope(this.wadFactorAmountWmul, x, 2, WAD / 2);
         _assertDownMulEnvelope(this.wadFactorWmulDown, x, 2, WAD);
+        _assertDownMulEnvelope(this.wadAmountWmulDown, x, 2, WAD);
+        _assertDownMulEnvelope(this.wadFactorAmountWmulDown, x, 2, WAD);
     }
 
     function check_symbolicRmulRoundingOverflowBoundary(uint8 delta) public view {
@@ -438,6 +443,14 @@ contract TypedMathHalmos {
 
     function wadFactorAmountWmul(uint256 x, uint256 y) external pure returns (uint256) {
         return Wad.unwrap(WadFactor.wrap(x).wmul(Wad.wrap(y)));
+    }
+
+    function wadAmountWmulDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return Wad.unwrap(Wad.wrap(x).wmulDown(WadFactor.wrap(y)));
+    }
+
+    function wadFactorAmountWmulDown(uint256 x, uint256 y) external pure returns (uint256) {
+        return Wad.unwrap(WadFactor.wrap(x).wmulDown(Wad.wrap(y)));
     }
 
     function rayRmul(uint256 x, uint256 y) external pure returns (uint256) {

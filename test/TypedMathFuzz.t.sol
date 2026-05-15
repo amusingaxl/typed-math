@@ -184,13 +184,30 @@ contract TypedMathFuzzTest is Test {
         uint256 factor = factorRaw;
         uint256 wadAmount = bound(amountRaw, 0, _maxUnsignedMulInput(factor, WAD / 2));
         uint256 expectedWad = _roundUnsignedMulDiv(wadAmount, factor, WAD);
+        uint256 expectedWadDown = wadAmount * factor / WAD;
         assertEq(Wad.unwrap(Wad.wrap(wadAmount).wmul(WadFactor.wrap(factor))), expectedWad, "member wad factor");
         assertEq(Wad.unwrap(WadFactor.wrap(factor).wmul(Wad.wrap(wadAmount))), expectedWad, "member factor wad");
+        assertEq(
+            Wad.unwrap(Wad.wrap(wadAmount).wmulDown(WadFactor.wrap(factor))), expectedWadDown, "member wad factor down"
+        );
+        assertEq(
+            Wad.unwrap(WadFactor.wrap(factor).wmulDown(Wad.wrap(wadAmount))), expectedWadDown, "member factor wad down"
+        );
         assertEq(
             Wad.unwrap(TypedMath.wmul(Wad.wrap(wadAmount), WadFactor.wrap(factor))), expectedWad, "typed wad factor"
         );
         assertEq(
             Wad.unwrap(TypedMath.wmul(WadFactor.wrap(factor), Wad.wrap(wadAmount))), expectedWad, "typed factor wad"
+        );
+        assertEq(
+            Wad.unwrap(TypedMath.wmulDown(Wad.wrap(wadAmount), WadFactor.wrap(factor))),
+            expectedWadDown,
+            "typed wad factor down"
+        );
+        assertEq(
+            Wad.unwrap(TypedMath.wmulDown(WadFactor.wrap(factor), Wad.wrap(wadAmount))),
+            expectedWadDown,
+            "typed factor wad down"
         );
 
         uint256 denominator = bound(factorRaw, 1, type(uint256).max);

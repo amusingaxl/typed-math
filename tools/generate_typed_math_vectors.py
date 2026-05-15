@@ -159,7 +159,12 @@ def unsigned_wad_factor_scale_vectors(rng, cases):
         wad.append(wad_value)
         factor.append(factor_value)
 
-    return {"wad": wad, "factor": factor, "expected": [unsigned_mul(a, b, WAD) for a, b in zip(wad, factor)]}
+    return {
+        "wad": wad,
+        "factor": factor,
+        "expected": [unsigned_mul(a, b, WAD) for a, b in zip(wad, factor)],
+        "expectedDown": [unsigned_mul_down(a, b, WAD) for a, b in zip(wad, factor)],
+    }
 
 
 def unsigned_wad_factor_div_vectors(rng, cases):

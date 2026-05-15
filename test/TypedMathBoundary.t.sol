@@ -36,6 +36,21 @@ contract TypedMathBoundaryTest is Test {
         this.wmulWadFactorDown(type(uint256).max / 2 + 1, 2);
     }
 
+    function testWadFactorScalingDownMaxSuccessfulBeforeProductOverflow() public pure {
+        uint256 x = type(uint256).max / 2;
+
+        assertEq(Wad.unwrap(Wad.wrap(x).wmulDown(WadFactor.wrap(2))), (x * 2) / WAD, "max wad factor down");
+        assertEq(Wad.unwrap(WadFactor.wrap(2).wmulDown(Wad.wrap(x))), (x * 2) / WAD, "max factor wad down");
+    }
+
+    function testWadFactorScalingDownFirstProductOverflowReverts() public {
+        vm.expectRevert(stdError.arithmeticError);
+        this.wmulWadAmountDown(type(uint256).max / 2 + 1, 2);
+
+        vm.expectRevert(stdError.arithmeticError);
+        this.wmulFactorWadAmountDown(2, type(uint256).max / 2 + 1);
+    }
+
     function testRayMulMaxSuccessfulBeforeRoundingAdditionOverflow() public pure {
         uint256 x = type(uint256).max - RAY / 2;
 
@@ -257,6 +272,14 @@ contract TypedMathBoundaryTest is Test {
 
     function wmulWadFactorDown(uint256 x, uint256 y) external pure returns (WadFactor) {
         return WadFactor.wrap(x) * WadFactor.wrap(y);
+    }
+
+    function wmulWadAmountDown(uint256 x, uint256 y) external pure returns (Wad) {
+        return Wad.wrap(x).wmulDown(WadFactor.wrap(y));
+    }
+
+    function wmulFactorWadAmountDown(uint256 x, uint256 y) external pure returns (Wad) {
+        return WadFactor.wrap(x).wmulDown(Wad.wrap(y));
     }
 
     function rmulRayRound(uint256 x, uint256 y) external pure returns (Ray) {

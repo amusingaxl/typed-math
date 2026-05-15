@@ -111,6 +111,8 @@ Use `wdivMod` or `rdivMod` instead.
 | `Ray, Wad` / `TypedMath.mul(Ray, Wad)` | `Rad` | `ray * wad` | exact raw multiplication |
 | `Wad.wmul(WadFactor)` / `TypedMath.wmul(Wad, WadFactor)` | `Wad` | `(x * factor + WAD / 2) / WAD` | Maker half-up |
 | `WadFactor.wmul(Wad)` / `TypedMath.wmul(WadFactor, Wad)` | `Wad` | `(factor * x + WAD / 2) / WAD` | Maker half-up |
+| `Wad.wmulDown(WadFactor)` / `TypedMath.wmulDown(Wad, WadFactor)` | `Wad` | `(x * factor) / WAD` | truncates toward zero |
+| `WadFactor.wmulDown(Wad)` / `TypedMath.wmulDown(WadFactor, Wad)` | `Wad` | `(factor * x) / WAD` | truncates toward zero |
 | `WadFactor * WadFactor` / `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` | truncates toward zero |
 | `WadFactor.wmul(WadFactor)` / `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | `(x * y + WAD / 2) / WAD` | Maker half-up |
 | `WadFactor.wmulDown(WadFactor)` / `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` | truncates toward zero |

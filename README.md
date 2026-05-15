@@ -208,6 +208,10 @@ WadFactor collateralizationUp = collateral.wdivUp(debt);
 | `Wad.wmul(WadFactor)` | `Wad` | amount scaled by factor |
 | `TypedMath.wmul(WadFactor, Wad)` | `Wad` | amount scaled by factor |
 | `WadFactor.wmul(Wad)` | `Wad` | amount scaled by factor |
+| `TypedMath.wmulDown(Wad, WadFactor)` | `Wad` | amount scaled by factor, rounded down |
+| `Wad.wmulDown(WadFactor)` | `Wad` | amount scaled by factor, rounded down |
+| `TypedMath.wmulDown(WadFactor, Wad)` | `Wad` | amount scaled by factor, rounded down |
+| `WadFactor.wmulDown(Wad)` | `Wad` | amount scaled by factor, rounded down |
 | `WadFactor * WadFactor` | `WadFactor` | `(x * y) / WAD` |
 | `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` |
 | `WadFactor.wmulDown(WadFactor)` | `WadFactor` | `(x * y) / WAD` |

@@ -112,6 +112,18 @@ library TypedMath {
         return Wad.wrap(_roundDiv(WadFactor.unwrap(factor) * Wad.unwrap(x), WAD));
     }
 
+    /// @notice Multiplies a wad quantity by a wad factor and truncates toward zero.
+    /// @dev Equivalent to `(x * factor) / WAD`.
+    function wmulDown(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(Wad.unwrap(x) * WadFactor.unwrap(factor) / WAD);
+    }
+
+    /// @notice Multiplies a wad factor by a wad quantity and truncates toward zero.
+    /// @dev Equivalent to `(factor * x) / WAD`.
+    function wmulDown(WadFactor factor, Wad x) internal pure returns (Wad) {
+        return Wad.wrap(WadFactor.unwrap(factor) * Wad.unwrap(x) / WAD);
+    }
+
     /// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
     /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
     function wmul(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
