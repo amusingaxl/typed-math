@@ -18,7 +18,8 @@ factor/ray multiplication and division helpers:
 Everything else is a Typed Math extension: operators, `Wad`, `Rad`,
 amount-by-factor helpers, wad quantity-ratio helpers, cross-unit helpers,
 unsigned `*Down`, `*Mod`, `wdivUp` / `rdivUp` / `divUp` helpers, same-unit
-`min`/`max` helpers, conversion helpers, and global member syntax.
+`min`/`max` helpers, conversion helpers, global member syntax, and the separate
+signed delta facade.
 
 Type-specific operation surfaces are documented in:
 
@@ -26,7 +27,25 @@ Type-specific operation surfaces are documented in:
 - `docs/types/Wad.md`;
 - `docs/types/WadFactor.md`;
 - `docs/types/Ray.md`;
-- `docs/types/Rad.md`.
+- `docs/types/Rad.md`;
+- `docs/types/Delta.md`.
+
+## Signed Delta Decision
+
+`TypedMathDelta.sol` models signed changes to unsigned state, not full signed
+fixed-point balances. This is intended for Vat-style `dink`, `dart`, and rate
+change flows where storage remains unsigned but external call parameters carry
+signed deltas.
+
+The delta facade is opt-in and does not install global member helpers on the
+core unsigned types. Consumers may enable member syntax locally with
+`using WadDeltaMath for Wad`, `using RayDeltaMath for Ray`, and
+`using RadDeltaMath for Rad`.
+
+Audit review should treat delta behavior as a Typed Math extension. The main
+edge cases are `type(int256).min`, unsigned state underflow or overflow when a
+delta is applied, and signed product overflow when multiplying an unsigned unit
+by a signed delta.
 
 ## Operator Rounding Decision
 

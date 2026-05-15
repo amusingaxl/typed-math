@@ -14,6 +14,7 @@ import {
     Wad,
     WadFactor
 } from "../src/TypedMath.sol";
+import {RadDelta, RayDelta, TypedMathDelta, WadDelta} from "../src/TypedMathDelta.sol";
 
 // Suite structure:
 //
@@ -213,6 +214,36 @@ contract TypedMathHalmos {
         assert(Wad.unwrap(TypedMath.toWad(raw)) == raw * WAD);
         assert(Ray.unwrap(TypedMath.toRay(raw)) == raw * RAY);
         assert(Rad.unwrap(TypedMath.toRad(raw)) == raw * (10 ** 45));
+    }
+
+    function check_deltaWadAddMatchesFormula(uint128 x, int64 delta) public pure {
+        if (delta >= 0) {
+            assert(Wad.unwrap(TypedMathDelta.add(Wad.wrap(x), WadDelta.wrap(delta))) == uint256(x) + uint64(delta));
+            return;
+        }
+
+        uint256 magnitude = _magnitude(delta);
+        if (uint256(x) < magnitude) return;
+
+        assert(Wad.unwrap(TypedMathDelta.add(Wad.wrap(x), WadDelta.wrap(delta))) == uint256(x) - magnitude);
+    }
+
+    function check_deltaRadSubMatchesFormula(uint128 x, int64 delta) public pure {
+        if (delta >= 0) {
+            if (uint256(x) < uint64(delta)) return;
+            assert(Rad.unwrap(TypedMathDelta.sub(Rad.wrap(x), RadDelta.wrap(delta))) == uint256(x) - uint64(delta));
+            return;
+        }
+
+        uint256 magnitude = _magnitude(delta);
+        assert(Rad.unwrap(TypedMathDelta.sub(Rad.wrap(x), RadDelta.wrap(delta))) == uint256(x) + magnitude);
+    }
+
+    function check_deltaMulMatchesFormula(uint32 x, int32 delta) public pure {
+        int256 expected = int256(uint256(x)) * int256(delta);
+
+        assert(RadDelta.unwrap(TypedMathDelta.mul(Ray.wrap(x), WadDelta.wrap(delta))) == expected);
+        assert(RadDelta.unwrap(TypedMathDelta.mul(Wad.wrap(x), RayDelta.wrap(delta))) == expected);
     }
 
     function check_fullWidthSameUnitAddSubOverflow(uint256 x, uint256 y) public view {
@@ -808,6 +839,10 @@ contract TypedMathHalmos {
         uint256 quotient = numerator / denominator;
         uint256 remainder = numerator % denominator;
         return remainder == 0 ? quotient : quotient + 1;
+    }
+
+    function _magnitude(int256 x) internal pure returns (uint256) {
+        return x >= 0 ? uint256(x) : uint256(-(x + 1)) + 1;
     }
 
     function _uncheckedRoundMul(uint256 x, uint256 y, uint256 scale) internal pure returns (uint256 result) {

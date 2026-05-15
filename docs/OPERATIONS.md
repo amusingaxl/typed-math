@@ -144,6 +144,26 @@ completeness.
 | `max(Ray, Ray)` | `ray.max(Ray)` | `Ray` | higher raw value |
 | `max(Rad, Rad)` | `rad.max(Rad)` | `Rad` | higher raw value |
 
+## Delta Extension
+
+`TypedMathDelta.sol` is an opt-in extension for applying signed deltas to
+unsigned state. Member-style helpers require local `using` declarations; no
+global delta bindings are installed by `TypedMath.sol`.
+
+| Helper | Optional member form | Result | Semantics | Bounds |
+| --- | --- | --- | --- | --- |
+| `TypedMathDelta.add(Wad, WadDelta)` | `wad.addDelta(WadDelta)` | `Wad` | apply signed wad delta | checked unsigned state |
+| `TypedMathDelta.sub(Wad, WadDelta)` | `wad.subDelta(WadDelta)` | `Wad` | subtract signed wad delta | checked unsigned state |
+| `TypedMathDelta.add(Ray, RayDelta)` | `ray.addDelta(RayDelta)` | `Ray` | apply signed ray delta | checked unsigned state |
+| `TypedMathDelta.sub(Ray, RayDelta)` | `ray.subDelta(RayDelta)` | `Ray` | subtract signed ray delta | checked unsigned state |
+| `TypedMathDelta.add(Rad, RadDelta)` | `rad.addDelta(RadDelta)` | `Rad` | apply signed rad delta | checked unsigned state |
+| `TypedMathDelta.sub(Rad, RadDelta)` | `rad.subDelta(RadDelta)` | `Rad` | subtract signed rad delta | checked unsigned state |
+| `TypedMathDelta.mul(Ray, WadDelta)` | `ray.mulDelta(WadDelta)` | `RadDelta` | raw `ray * wadDelta` | `SignedOverflow()` on int256 overflow |
+| `TypedMathDelta.mul(Wad, RayDelta)` | `wad.mulDelta(RayDelta)` | `RadDelta` | raw `wad * rayDelta` | `SignedOverflow()` on int256 overflow |
+
+Delta types are signed changes, not signed balances. They are Typed Math
+extensions and are not DS-Math-compatible signed arithmetic.
+
 ## Excluded Operations
 
 The following operations are intentionally not part of the API:

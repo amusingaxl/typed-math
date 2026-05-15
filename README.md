@@ -26,9 +26,9 @@ namespace, global operators, and member-style helpers:
 import {Rad, Ray, TypedMath, Wad, WadFactor} from "typed-math/src/TypedMath.sol";
 ```
 
-`TypedMath.sol` is intentionally the package's catch-all export facade. The
-implementation is split internally by type, but consumers should import from
-the facade so operator bindings, member helpers, constants, errors, and
+`TypedMath.sol` is intentionally the package's core catch-all export facade.
+The implementation is split internally by type, but consumers should import
+from the facade so operator bindings, member helpers, constants, errors, and
 namespaced functions stay available from one stable path.
 
 The source is split by type:
@@ -36,6 +36,7 @@ The source is split by type:
 | Source file | Responsibility |
 | --- | --- |
 | `src/TypedMath.sol` | canonical facade and namespaced `TypedMath` helpers |
+| `src/TypedMathDelta.sol` | opt-in signed delta facade |
 | `src/internal/TypedMathTypes.sol` | value types, constants, errors, global `using` bindings |
 | `src/internal/TypedMathOperators.sol` | free-function operator shims required by Solidity |
 | `src/internal/WadMath.sol` | `Wad` quantity helpers |
@@ -43,6 +44,7 @@ The source is split by type:
 | `src/internal/RayMath.sol` | ray helpers |
 | `src/internal/RadMath.sol` | rad and rad-producing cross-unit helpers |
 | `src/internal/TypedMathCore.sol` | shared integer division helpers |
+| `src/internal/*Delta*.sol` | signed delta types and helpers |
 
 ## Basic Usage
 
@@ -75,6 +77,25 @@ Ray compounded = Ray.wrap(1.01e27).rmul(Ray.wrap(1.02e27));
 Rad debt = Wad.wrap(100e18).mul(Ray.wrap(1.05e27));
 ```
 
+## Signed Deltas
+
+The core API is unsigned. Vat-style signed changes are exposed through the
+separate delta facade:
+
+```solidity
+import {Rad, Ray, Wad} from "typed-math/src/TypedMath.sol";
+import {RadDelta, RayDelta, TypedMathDelta, WadDelta, WadDeltaMath} from "typed-math/src/TypedMathDelta.sol";
+
+using WadDeltaMath for Wad;
+
+Wad ink = Wad.wrap(5e18).addDelta(WadDelta.wrap(-1e18));
+RadDelta dtab = TypedMathDelta.mul(Ray.wrap(2e27), WadDelta.wrap(3e18));
+```
+
+`WadDelta`, `RayDelta`, and `RadDelta` are signed changes applied to unsigned
+state. They are not full signed fixed-point quantities and are not DS-Math
+semantics.
+
 ## Rounding
 
 Typed Math uses three explicit rounding families:
@@ -96,6 +117,7 @@ zero, and `Up` is equivalent to ceil/toward positive infinity.
 - [docs/types/WadFactor.md](docs/types/WadFactor.md): wad-scale factor operations.
 - [docs/types/Ray.md](docs/types/Ray.md): ray operations.
 - [docs/types/Rad.md](docs/types/Rad.md): rad accounting operations.
+- [docs/types/Delta.md](docs/types/Delta.md): signed delta extension.
 - [docs/AUDIT.md](docs/AUDIT.md): audit checklist, fuzzing, and Halmos workflow.
 
 ## Development

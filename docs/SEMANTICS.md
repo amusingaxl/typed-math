@@ -10,11 +10,13 @@ operation matrix lives in `docs/OPERATIONS.md`.
 | --- | --- | --- |
 | `src/internal/TypedMathTypes.sol` | this file | `Wad`, `WadFactor`, `Ray`, `Rad`, constants, errors, global bindings |
 | `src/internal/TypedMathOperators.sol` | this file and type docs | free-function shims for overloaded operators |
+| `src/internal/TypedMathDeltaTypes.sol` | [types/Delta.md](types/Delta.md) | `WadDelta`, `RayDelta`, `RadDelta`, signed delta errors |
 | `src/internal/WadMath.sol` | [types/Wad.md](types/Wad.md) | wad quantities and wad-target conversions |
 | `src/internal/WadFactorMath.sol` | [types/WadFactor.md](types/WadFactor.md) | dimensionless wad-scale factors |
 | `src/internal/RayMath.sol` | [types/Ray.md](types/Ray.md) | ray values and ray-target conversions |
 | `src/internal/RadMath.sol` | [types/Rad.md](types/Rad.md) | rad values and rad-producing cross-unit operations |
 | `src/TypedMath.sol` | this file and type docs | canonical facade and namespaced helpers |
+| `src/TypedMathDelta.sol` | [types/Delta.md](types/Delta.md) | opt-in signed delta facade |
 
 `TypedMath.sol` is the canonical consumer import. The split files are source
 organization; they do not change the public API.
@@ -24,10 +26,10 @@ operation and its rounding behavior.
 
 ## Facade Decision
 
-`src/TypedMath.sol` is intentionally a catch-all export facade. Consumers should
-not have to know which internal file owns a type, helper, constant, error, or
-operator shim. A single import keeps the API stable while the implementation can
-remain split by type for reviewability.
+`src/TypedMath.sol` is intentionally the core catch-all export facade.
+Consumers should not have to know which internal file owns a type, helper,
+constant, error, or operator shim. A single import keeps the API stable while
+the implementation can remain split by type for reviewability.
 
 This also matches Solidity's current ergonomics around user-defined value
 types. Operator overloads and global member-style helpers depend on source-unit
@@ -40,7 +42,7 @@ import {Rad, Ray, TypedMath, Wad, WadFactor} from "typed-math/src/TypedMath.sol"
 
 The internal files are part of the repository's implementation layout, not a
 recommended consumer import surface. They may be useful for audits and source
-navigation, but `src/TypedMath.sol` is the compatibility boundary.
+navigation, but `src/TypedMath.sol` is the core unsigned compatibility boundary.
 
 ## Units
 
@@ -50,6 +52,9 @@ navigation, but `src/TypedMath.sol` is the compatibility boundary.
 | `WadFactor` | `uint256` | `10**18` | unsigned dimensionless multiplier or ratio |
 | `Ray` | `uint256` | `10**27` | unsigned rate, index, or price factor |
 | `Rad` | `uint256` | `10**45` | unsigned internal accounting quantity |
+| `WadDelta` | `int256` | `10**18` | signed change applied to wad state |
+| `RayDelta` | `int256` | `10**27` | signed change applied to ray state |
+| `RadDelta` | `int256` | `10**45` | signed change applied to rad state |
 
 The raw wrapped integer is always the stored representation. The human value is
 `raw / scale`.
@@ -57,6 +62,9 @@ The raw wrapped integer is always the stored representation. The human value is
 Same scale does not imply same dimension. `Wad` represents an amount, while
 `WadFactor` represents a multiplier such as a fee, penalty, percentage, auction
 parameter, or ratio.
+
+Delta types are not full signed balances. They model Vat-style signed changes
+applied to unsigned state and are exposed through `src/TypedMathDelta.sol`.
 
 ## Global Bindings
 
@@ -93,6 +101,42 @@ helpers:
 Amount-by-factor helpers, `Wad` quantity ratios, `Rad`, cross-unit helpers,
 operators, `*Down`, `*Up`, `*Mod`, conversions, `min`, `max`, and global member
 syntax are Typed Math extensions.
+
+The signed delta facade is also a Typed Math extension. It is not inherited
+from DS-Math and should not be treated as Maker-compatible signed arithmetic by
+implication.
+
+## Delta Extension
+
+`src/TypedMathDelta.sol` exposes typed signed deltas:
+
+| Delta type | Applied to | Typical Vat-style use |
+| --- | --- | --- |
+| `WadDelta` | `Wad` | `dink`, `dart` |
+| `RayDelta` | `Ray` | `fold` rate changes |
+| `RadDelta` | `Rad` | signed debt or surplus deltas |
+
+The delta facade is opt-in. It provides namespaced helpers through
+`TypedMathDelta` and local member-style helper libraries:
+
+```solidity
+import {Wad} from "typed-math/src/TypedMath.sol";
+import {WadDelta, WadDeltaMath} from "typed-math/src/TypedMathDelta.sol";
+
+using WadDeltaMath for Wad;
+
+Wad next = Wad.wrap(5e18).addDelta(WadDelta.wrap(-1e18));
+```
+
+No raw `int256` overloads are exposed. External signed parameters should be
+wrapped explicitly as `WadDelta`, `RayDelta`, or `RadDelta` at the boundary.
+No global delta member bindings are installed on the core unsigned types.
+
+Delta application uses checked unsigned arithmetic. Applying a negative delta
+subtracts its magnitude; subtracting a negative delta adds its magnitude.
+`type(int256).min` is handled without negating it directly. Signed
+delta-products revert with `SignedOverflow()` if the signed result cannot fit
+in `int256`.
 
 ## Rounding Policy
 
@@ -159,6 +203,7 @@ Intentional lossy conversions use `truncWad` and `truncRay`.
 | --- | --- |
 | `DivisionByZero()` | a denominator was zero |
 | `PrecisionLoss()` | an exact narrowing conversion would lose precision |
+| `SignedOverflow()` | a signed delta product would not fit in `int256` |
 
 Overflow and underflow use Solidity checked arithmetic and revert with Solidity
 panic errors unless a helper documents a custom error.
