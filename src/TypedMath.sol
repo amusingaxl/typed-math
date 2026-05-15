@@ -14,11 +14,11 @@ import {
     WAD_TO_RAY,
     Wad,
     WadFactor
-} from "./TypedMathTypes.sol";
-import {RadMath} from "./RadMath.sol";
-import {RayMath} from "./RayMath.sol";
-import {WadFactorMath} from "./WadFactorMath.sol";
-import {WadMath} from "./WadMath.sol";
+} from "./internal/TypedMathTypes.sol";
+import {RadMath} from "./internal/RadMath.sol";
+import {RayMath} from "./internal/RayMath.sol";
+import {WadFactorMath} from "./internal/WadFactorMath.sol";
+import {WadMath} from "./internal/WadMath.sol";
 
 /// @notice Namespaced arithmetic, comparison, and conversion helpers for typed math.
 /// @dev Facade over type-focused internal libraries. Same-scale values can still

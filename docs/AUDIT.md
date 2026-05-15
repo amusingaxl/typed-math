@@ -1,7 +1,8 @@
 # Audit Readiness
 
-This repository treats `docs/SEMANTICS.md` as the normative specification for
-`src/TypedMath.sol`.
+This repository treats `docs/SEMANTICS.md`, `docs/OPERATIONS.md`, and
+`docs/types/` as the normative specification for the split Typed Math source
+layout.
 
 ## Compatibility Claims
 
@@ -18,6 +19,14 @@ Everything else is a Typed Math extension: operators, `Wad`, `Rad`,
 amount-by-factor helpers, wad quantity-ratio helpers, cross-unit helpers,
 unsigned `*Down`, `*Mod`, `wdivUp` / `rdivUp` / `divUp` helpers, same-unit
 `min`/`max` helpers, conversion helpers, and global member syntax.
+
+Type-specific operation surfaces are documented in:
+
+- `docs/OPERATIONS.md`, the consolidated operation matrix;
+- `docs/types/Wad.md`;
+- `docs/types/WadFactor.md`;
+- `docs/types/Ray.md`;
+- `docs/types/Rad.md`.
 
 ## Operator Rounding Decision
 
