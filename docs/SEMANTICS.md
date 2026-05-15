@@ -22,6 +22,26 @@ organization; they do not change the public API.
 Use [OPERATIONS.md](OPERATIONS.md) for a one-page reference of every public
 operation and its rounding behavior.
 
+## Facade Decision
+
+`src/TypedMath.sol` is intentionally a catch-all export facade. Consumers should
+not have to know which internal file owns a type, helper, constant, error, or
+operator shim. A single import keeps the API stable while the implementation can
+remain split by type for reviewability.
+
+This also matches Solidity's current ergonomics around user-defined value
+types. Operator overloads and global member-style helpers depend on source-unit
+level `using` declarations, so the facade gives consumers one import path that
+brings the complete typed surface into scope:
+
+```solidity
+import {Rad, Ray, TypedMath, Wad, WadFactor} from "typed-math/src/TypedMath.sol";
+```
+
+The internal files are part of the repository's implementation layout, not a
+recommended consumer import surface. They may be useful for audits and source
+navigation, but `src/TypedMath.sol` is the compatibility boundary.
+
 ## Units
 
 | Type | Underlying type | Scale | Meaning |

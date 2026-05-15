@@ -26,6 +26,11 @@ namespace, global operators, and member-style helpers:
 import {Rad, Ray, TypedMath, Wad, WadFactor} from "typed-math/src/TypedMath.sol";
 ```
 
+`TypedMath.sol` is intentionally the package's catch-all export facade. The
+implementation is split internally by type, but consumers should import from
+the facade so operator bindings, member helpers, constants, errors, and
+namespaced functions stay available from one stable path.
+
 The source is split by type:
 
 | Source file | Responsibility |
