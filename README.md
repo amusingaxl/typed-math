@@ -208,6 +208,8 @@ WadFactor collateralizationUp = collateral.wdivUp(debt);
 | `Wad.wmul(WadFactor)` | `Wad` | amount scaled by factor |
 | `TypedMath.wmul(WadFactor, Wad)` | `Wad` | amount scaled by factor |
 | `WadFactor.wmul(Wad)` | `Wad` | amount scaled by factor |
+| `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | Maker `wmul` formula |
+| `WadFactor.wmul(WadFactor)` | `WadFactor` | Maker `wmul` formula |
 | `TypedMath.wmulDown(Wad, WadFactor)` | `Wad` | amount scaled by factor, rounded down |
 | `Wad.wmulDown(WadFactor)` | `Wad` | amount scaled by factor, rounded down |
 | `TypedMath.wmulDown(WadFactor, Wad)` | `Wad` | amount scaled by factor, rounded down |
@@ -215,41 +217,39 @@ WadFactor collateralizationUp = collateral.wdivUp(debt);
 | `WadFactor * WadFactor` | `WadFactor` | `(x * y) / WAD` |
 | `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` |
 | `WadFactor.wmulDown(WadFactor)` | `WadFactor` | `(x * y) / WAD` |
-| `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | Maker `wmul` formula |
-| `WadFactor.wmul(WadFactor)` | `WadFactor` | Maker `wmul` formula |
+| `TypedMath.rmul(Ray, Ray)` | `Ray` | Maker `rmul` |
+| `Ray.rmul(Ray)` | `Ray` | Maker `rmul` |
 | `Ray * Ray` | `Ray` | `(x * y) / RAY` |
 | `TypedMath.rmulDown(Ray, Ray)` | `Ray` | `(x * y) / RAY` |
 | `Ray.rmulDown(Ray)` | `Ray` | `(x * y) / RAY` |
-| `TypedMath.rmul(Ray, Ray)` | `Ray` | Maker `rmul` |
-| `Ray.rmul(Ray)` | `Ray` | Maker `rmul` |
 | `TypedMath.div(Rad, Ray)` | `Wad` | raw division |
 | `Rad.div(Ray)` | `Wad` | raw division |
 | `TypedMath.div(Rad, Wad)` | `Ray` | raw division |
 | `Rad.div(Wad)` | `Ray` | raw division |
 | `TypedMath.wdiv(Wad, Wad)` | `WadFactor` | quantity ratio |
 | `Wad.wdiv(Wad)` | `WadFactor` | quantity ratio |
-| `TypedMath.wdivDown(Wad, Wad)` | `WadFactor` | quantity ratio, rounded down |
-| `Wad.wdivDown(Wad)` | `WadFactor` | quantity ratio, rounded down |
-| `TypedMath.wdivMod(Wad, Wad)` | `uint256` | raw quantity-ratio remainder |
-| `Wad.wdivMod(Wad)` | `uint256` | raw quantity-ratio remainder |
 | `TypedMath.wdiv(Wad, WadFactor)` | `Wad` | amount divided by factor |
 | `Wad.wdiv(WadFactor)` | `Wad` | amount divided by factor |
+| `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | Maker `wdiv` formula |
+| `WadFactor.wdiv(WadFactor)` | `WadFactor` | Maker `wdiv` formula |
+| `TypedMath.wdivDown(Wad, Wad)` | `WadFactor` | quantity ratio, rounded down |
+| `Wad.wdivDown(Wad)` | `WadFactor` | quantity ratio, rounded down |
 | `TypedMath.wdivDown(Wad, WadFactor)` | `Wad` | amount divided by factor, rounded down |
 | `Wad.wdivDown(WadFactor)` | `Wad` | amount divided by factor, rounded down |
 | `WadFactor / WadFactor` | `WadFactor` | `(x * WAD) / y` |
 | `TypedMath.wdivDown(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD) / y` |
 | `WadFactor.wdivDown(WadFactor)` | `WadFactor` | `(x * WAD) / y` |
+| `TypedMath.wdivMod(Wad, Wad)` | `uint256` | raw quantity-ratio remainder |
+| `Wad.wdivMod(Wad)` | `uint256` | raw quantity-ratio remainder |
 | `TypedMath.wdivMod(WadFactor, WadFactor)` | `uint256` | raw factor-ratio remainder |
 | `WadFactor.wdivMod(WadFactor)` | `uint256` | raw factor-ratio remainder |
-| `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | Maker `wdiv` formula |
-| `WadFactor.wdiv(WadFactor)` | `WadFactor` | Maker `wdiv` formula |
+| `TypedMath.rdiv(Ray, Ray)` | `Ray` | Maker `rdiv` |
+| `Ray.rdiv(Ray)` | `Ray` | Maker `rdiv` |
 | `Ray / Ray` | `Ray` | `(x * RAY) / y` |
 | `TypedMath.rdivDown(Ray, Ray)` | `Ray` | `(x * RAY) / y` |
 | `Ray.rdivDown(Ray)` | `Ray` | `(x * RAY) / y` |
 | `TypedMath.rdivMod(Ray, Ray)` | `uint256` | raw ray-ratio remainder |
 | `Ray.rdivMod(Ray)` | `uint256` | raw ray-ratio remainder |
-| `TypedMath.rdiv(Ray, Ray)` | `Ray` | Maker `rdiv` |
-| `Ray.rdiv(Ray)` | `Ray` | Maker `rdiv` |
 | `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` |
 | `Rad.divUp(Ray)` | `Wad` | `ceil(rad / ray)` |
 | `TypedMath.divUp(Rad, Wad)` | `Ray` | `ceil(rad / wad)` |
@@ -264,16 +264,16 @@ WadFactor collateralizationUp = collateral.wdivUp(debt);
 | `Ray.rdivUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` |
 | `TypedMath.min(Wad, Wad)` | `Wad` | lower raw value |
 | `Wad.min(Wad)` | `Wad` | lower raw value |
-| `WadFactor.min(WadFactor)` | `WadFactor` | lower raw value |
 | `TypedMath.min(WadFactor, WadFactor)` | `WadFactor` | lower raw value |
+| `WadFactor.min(WadFactor)` | `WadFactor` | lower raw value |
 | `TypedMath.min(Ray, Ray)` | `Ray` | lower raw value |
 | `Ray.min(Ray)` | `Ray` | lower raw value |
 | `TypedMath.min(Rad, Rad)` | `Rad` | lower raw value |
 | `Rad.min(Rad)` | `Rad` | lower raw value |
 | `TypedMath.max(Wad, Wad)` | `Wad` | higher raw value |
 | `Wad.max(Wad)` | `Wad` | higher raw value |
-| `WadFactor.max(WadFactor)` | `WadFactor` | higher raw value |
 | `TypedMath.max(WadFactor, WadFactor)` | `WadFactor` | higher raw value |
+| `WadFactor.max(WadFactor)` | `WadFactor` | higher raw value |
 | `TypedMath.max(Ray, Ray)` | `Ray` | higher raw value |
 | `Ray.max(Ray)` | `Ray` | higher raw value |
 | `TypedMath.max(Rad, Rad)` | `Rad` | higher raw value |

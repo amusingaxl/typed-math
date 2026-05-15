@@ -112,6 +112,12 @@ library TypedMath {
         return Wad.wrap(_roundDiv(WadFactor.unwrap(factor) * Wad.unwrap(x), WAD));
     }
 
+    /// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
+    /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
+    function wmul(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
+    }
+
     /// @notice Multiplies a wad quantity by a wad factor and truncates toward zero.
     /// @dev Equivalent to `(x * factor) / WAD`.
     function wmulDown(Wad x, WadFactor factor) internal pure returns (Wad) {
@@ -122,12 +128,6 @@ library TypedMath {
     /// @dev Equivalent to `(factor * x) / WAD`.
     function wmulDown(WadFactor factor, Wad x) internal pure returns (Wad) {
         return Wad.wrap(WadFactor.unwrap(factor) * Wad.unwrap(x) / WAD);
-    }
-
-    /// @notice Multiplies two wad factors using MakerDAO wmul half-up rounding.
-    /// @dev Equivalent to `(x * y + WAD / 2) / WAD`.
-    function wmul(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WadFactor.unwrap(y), WAD));
     }
 
     /// @notice Multiplies two wad factors and truncates toward zero.
@@ -168,28 +168,10 @@ library TypedMath {
         return WadFactor.wrap(_roundDiv(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
     }
 
-    /// @notice Divides one wad quantity by another and truncates toward zero, returning a wad factor.
-    /// @dev Equivalent to `(x * WAD) / y`.
-    function wdivDown(Wad x, Wad y) internal pure returns (WadFactor) {
-        return WadFactor.wrap(_divDown(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
-    }
-
-    /// @notice Returns the raw remainder of down-rounding wad quantity division.
-    /// @dev Equivalent to `(x * WAD) % y`.
-    function wdivMod(Wad x, Wad y) internal pure returns (uint256) {
-        return _mod(Wad.unwrap(x) * WAD, Wad.unwrap(y));
-    }
-
     /// @notice Divides a wad quantity by a wad factor using MakerDAO wdiv half-up rounding.
     /// @dev Equivalent to `(x * WAD + factor / 2) / factor`.
     function wdiv(Wad x, WadFactor factor) internal pure returns (Wad) {
         return Wad.wrap(_roundDiv(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
-    }
-
-    /// @notice Divides a wad quantity by a wad factor and truncates toward zero.
-    /// @dev Equivalent to `(x * WAD) / factor`.
-    function wdivDown(Wad x, WadFactor factor) internal pure returns (Wad) {
-        return Wad.wrap(_divDown(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
     }
 
     /// @notice Divides one wad factor by another using MakerDAO wdiv half-up rounding.
@@ -198,10 +180,28 @@ library TypedMath {
         return WadFactor.wrap(_roundDiv(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
     }
 
+    /// @notice Divides one wad quantity by another and truncates toward zero, returning a wad factor.
+    /// @dev Equivalent to `(x * WAD) / y`.
+    function wdivDown(Wad x, Wad y) internal pure returns (WadFactor) {
+        return WadFactor.wrap(_divDown(Wad.unwrap(x) * WAD, Wad.unwrap(y)));
+    }
+
+    /// @notice Divides a wad quantity by a wad factor and truncates toward zero.
+    /// @dev Equivalent to `(x * WAD) / factor`.
+    function wdivDown(Wad x, WadFactor factor) internal pure returns (Wad) {
+        return Wad.wrap(_divDown(Wad.unwrap(x) * WAD, WadFactor.unwrap(factor)));
+    }
+
     /// @notice Divides one wad factor by another and truncates toward zero.
     /// @dev Equivalent to `(x * WAD) / y`.
     function wdivDown(WadFactor x, WadFactor y) internal pure returns (WadFactor) {
         return WadFactor.wrap(_divDown(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
+    }
+
+    /// @notice Returns the raw remainder of down-rounding wad quantity division.
+    /// @dev Equivalent to `(x * WAD) % y`.
+    function wdivMod(Wad x, Wad y) internal pure returns (uint256) {
+        return _mod(Wad.unwrap(x) * WAD, Wad.unwrap(y));
     }
 
     /// @notice Returns the raw remainder of down-rounding wad factor division.

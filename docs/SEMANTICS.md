@@ -111,27 +111,27 @@ Use `wdivMod` or `rdivMod` instead.
 | `Ray, Wad` / `TypedMath.mul(Ray, Wad)` | `Rad` | `ray * wad` | exact raw multiplication |
 | `Wad.wmul(WadFactor)` / `TypedMath.wmul(Wad, WadFactor)` | `Wad` | `(x * factor + WAD / 2) / WAD` | Maker half-up |
 | `WadFactor.wmul(Wad)` / `TypedMath.wmul(WadFactor, Wad)` | `Wad` | `(factor * x + WAD / 2) / WAD` | Maker half-up |
+| `WadFactor.wmul(WadFactor)` / `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | `(x * y + WAD / 2) / WAD` | Maker half-up |
 | `Wad.wmulDown(WadFactor)` / `TypedMath.wmulDown(Wad, WadFactor)` | `Wad` | `(x * factor) / WAD` | truncates toward zero |
 | `WadFactor.wmulDown(Wad)` / `TypedMath.wmulDown(WadFactor, Wad)` | `Wad` | `(factor * x) / WAD` | truncates toward zero |
 | `WadFactor * WadFactor` / `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` | truncates toward zero |
-| `WadFactor.wmul(WadFactor)` / `TypedMath.wmul(WadFactor, WadFactor)` | `WadFactor` | `(x * y + WAD / 2) / WAD` | Maker half-up |
 | `WadFactor.wmulDown(WadFactor)` / `TypedMath.wmulDown(WadFactor, WadFactor)` | `WadFactor` | `(x * y) / WAD` | truncates toward zero |
-| `Ray * Ray` / `TypedMath.rmulDown(Ray, Ray)` | `Ray` | `(x * y) / RAY` | truncates toward zero |
 | `Ray.rmul(Ray)` / `TypedMath.rmul(Ray, Ray)` | `Ray` | `(x * y + RAY / 2) / RAY` | Maker half-up |
+| `Ray * Ray` / `TypedMath.rmulDown(Ray, Ray)` | `Ray` | `(x * y) / RAY` | truncates toward zero |
 | `Ray.rmulDown(Ray)` / `TypedMath.rmulDown(Ray, Ray)` | `Ray` | `(x * y) / RAY` | truncates toward zero |
 | `Rad.div(Ray)` / `TypedMath.div(Rad, Ray)` | `Wad` | `rad / ray` | truncates toward zero |
 | `Rad.div(Wad)` / `TypedMath.div(Rad, Wad)` | `Ray` | `rad / wad` | truncates toward zero |
 | `Wad.wdiv(Wad)` / `TypedMath.wdiv(Wad, Wad)` | `WadFactor` | `(x * WAD + y / 2) / y` | Maker half-up |
-| `Wad.wdivDown(Wad)` / `TypedMath.wdivDown(Wad, Wad)` | `WadFactor` | `(x * WAD) / y` | truncates toward zero |
-| `Wad.wdivMod(Wad)` / `TypedMath.wdivMod(Wad, Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
 | `Wad.wdiv(WadFactor)` / `TypedMath.wdiv(Wad, WadFactor)` | `Wad` | `(x * WAD + factor / 2) / factor` | Maker half-up |
+| `WadFactor.wdiv(WadFactor)` / `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD + y / 2) / y` | Maker half-up |
+| `Wad.wdivDown(Wad)` / `TypedMath.wdivDown(Wad, Wad)` | `WadFactor` | `(x * WAD) / y` | truncates toward zero |
 | `Wad.wdivDown(WadFactor)` / `TypedMath.wdivDown(Wad, WadFactor)` | `Wad` | `(x * WAD) / factor` | truncates toward zero |
 | `WadFactor / WadFactor` / `TypedMath.wdivDown(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD) / y` | truncates toward zero |
-| `WadFactor.wdiv(WadFactor)` / `TypedMath.wdiv(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD + y / 2) / y` | Maker half-up |
 | `WadFactor.wdivDown(WadFactor)` / `TypedMath.wdivDown(WadFactor, WadFactor)` | `WadFactor` | `(x * WAD) / y` | truncates toward zero |
+| `Wad.wdivMod(Wad)` / `TypedMath.wdivMod(Wad, Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
 | `WadFactor.wdivMod(WadFactor)` / `TypedMath.wdivMod(WadFactor, WadFactor)` | `uint256` | `(x * WAD) % y` | raw remainder |
-| `Ray / Ray` / `TypedMath.rdivDown(Ray, Ray)` | `Ray` | `(x * RAY) / y` | truncates toward zero |
 | `Ray.rdiv(Ray)` / `TypedMath.rdiv(Ray, Ray)` | `Ray` | `(x * RAY + y / 2) / y` | Maker half-up |
+| `Ray / Ray` / `TypedMath.rdivDown(Ray, Ray)` | `Ray` | `(x * RAY) / y` | truncates toward zero |
 | `Ray.rdivDown(Ray)` / `TypedMath.rdivDown(Ray, Ray)` | `Ray` | `(x * RAY) / y` | truncates toward zero |
 | `Ray.rdivMod(Ray)` / `TypedMath.rdivMod(Ray, Ray)` | `uint256` | `(x * RAY) % y` | raw remainder |
 | `Rad.divUp(Ray)` / `TypedMath.divUp(Rad, Ray)` | `Wad` | `ceil(rad / ray)` | up toward positive infinity |
