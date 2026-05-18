@@ -359,7 +359,7 @@ contract TypedMathOracleTest is Test {
                 expectedDown[i],
                 "unsigned wad ratio down oracle"
             );
-            assertEq(Wad.wrap(x[i]).wdivMod(Wad.wrap(y[i])), expectedMod[i], "unsigned wad ratio mod oracle");
+            assertEq(Wad.wrap(x[i]).wdivDownMod(Wad.wrap(y[i])), expectedMod[i], "unsigned wad ratio mod oracle");
             assertEq(x[i] * 1e18, y[i] * expectedDown[i] + expectedMod[i], "unsigned wad ratio reconstruction");
             assertLt(expectedMod[i], y[i], "unsigned wad ratio remainder bound");
 
@@ -368,7 +368,7 @@ contract TypedMathOracleTest is Test {
             assertEq(WadFactor.unwrap(fx / fy), expectedDown[i], "unsigned factor operator div oracle");
             assertEq(WadFactor.unwrap(fx.wdiv(fy)), expected[i], "unsigned factor wdiv oracle");
             assertEq(WadFactor.unwrap(fx.wdivDown(fy)), expectedDown[i], "unsigned factor wdiv down oracle");
-            assertEq(fx.wdivMod(fy), expectedMod[i], "unsigned factor wdiv mod oracle");
+            assertEq(fx.wdivDownMod(fy), expectedMod[i], "unsigned factor wdown mod oracle");
         }
     }
 
@@ -413,7 +413,7 @@ contract TypedMathOracleTest is Test {
             assertEq(
                 Ray.unwrap(Ray.wrap(x[i]).rdivDown(Ray.wrap(y[i]))), expectedDown[i], "unsigned ray rdiv down oracle"
             );
-            assertEq(Ray.wrap(x[i]).rdivMod(Ray.wrap(y[i])), expectedMod[i], "unsigned ray rdiv mod oracle");
+            assertEq(Ray.wrap(x[i]).rdivDownMod(Ray.wrap(y[i])), expectedMod[i], "unsigned ray rdown mod oracle");
             assertEq(x[i] * 1e27, y[i] * expectedDown[i] + expectedMod[i], "unsigned ray div reconstruction");
             assertLt(expectedMod[i], y[i], "unsigned ray div remainder bound");
         }

@@ -27,9 +27,12 @@ when DS-Math half-up rounding is required.
 | `wdiv(WadFactor)` | `WadFactor` | `(x * WAD + y / 2) / y` | half up |
 | `wdivDown(WadFactor)` | `WadFactor` | `(x * WAD) / y` | down |
 | `wdivUp(WadFactor)` | `WadFactor` | `ceil((x * WAD) / y)` | up |
-| `wdivMod(WadFactor)` | `uint256` | `(x * WAD) % y` | raw remainder |
+| `wdivDownMod(WadFactor)` | `uint256` | `(x * WAD) % y` | raw remainder |
 | `min(WadFactor)` | `WadFactor` | lower raw value | exact |
 | `max(WadFactor)` | `WadFactor` | higher raw value | exact |
+
+`wdivDownMod(WadFactor)` pairs with `wdivDown(WadFactor)` or `/`, not half-up
+`wdiv(WadFactor)`, and returns a raw `uint256` residue.
 
 ## Amount Scaling
 
@@ -37,7 +40,10 @@ when DS-Math half-up rounding is required.
 | --- | --- | --- | --- |
 | `wmul(Wad)` | `Wad` | `(factor * wad + WAD / 2) / WAD` | half up |
 | `wmulDown(Wad)` | `Wad` | `(factor * wad) / WAD` | down |
-| `toWad()` | `Wad` | raw-preserving semantic cast | exact |
+| `asWad()` | `Wad` | raw-preserving semantic cast | exact |
+
+`asWad()` reinterprets the raw wad-scale factor as a wad amount without
+rescaling. It is not a unit conversion.
 
 ## Constructors
 
@@ -45,7 +51,7 @@ when DS-Math half-up rounding is required.
 | --- | --- | --- |
 | `toWadFactor(uint256 x)` | `WadFactor` | `x * WAD`; `1` means 100% |
 | `toWadFactor(num, den)` | `WadFactor` | fraction rounded half up |
-| `toWadFactor(Wad)` | `WadFactor` | raw-preserving semantic cast |
+| `asWadFactor(Wad)` | `WadFactor` | raw-preserving semantic cast |
 | `pctToWadFactor(5)` | `WadFactor` | 5% |
 | `bpsToWadFactor(1_00)` | `WadFactor` | 1%, using two-decimal bps notation |
 | `bpsToWadFactor(100_00)` | `WadFactor` | 100%, using two-decimal bps notation |

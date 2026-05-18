@@ -38,7 +38,7 @@ library WadFactorMath {
         return WadFactor.wrap(TypedMathCore.divDown(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y)));
     }
 
-    function wdivMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
+    function wdivDownMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
         return TypedMathCore.divMod(WadFactor.unwrap(x) * WAD, WadFactor.unwrap(y));
     }
 
@@ -54,7 +54,7 @@ library WadFactorMath {
         return WadFactor.wrap(TypedMathCore.divRoundHalfUp(numerator * WAD, denominator));
     }
 
-    function toWadFactor(Wad x) internal pure returns (WadFactor) {
+    function asWadFactor(Wad x) internal pure returns (WadFactor) {
         return WadFactor.wrap(Wad.unwrap(x));
     }
 
@@ -98,4 +98,3 @@ library WadFactorMath {
         return WadFactor.unwrap(x) >= WadFactor.unwrap(y);
     }
 }
-

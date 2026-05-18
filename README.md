@@ -77,6 +77,23 @@ Ray compounded = Ray.wrap(1.01e27).rmul(Ray.wrap(1.02e27));
 Rad debt = Wad.wrap(100e18).mul(Ray.wrap(1.05e27));
 ```
 
+`wdiv(Wad, Wad)` forms a `WadFactor` ratio between quantities, while
+`wdiv(Wad, WadFactor)` divides a quantity by a factor and returns a `Wad`.
+They are intentionally different dimensions even though both use wad-scale
+arithmetic. If the denominator raw values are the same, the numeric quotient is
+the same; the distinction is the business meaning of the intermediate value.
+Use explicit intermediate variables when that intent matters.
+
+Exact conversions use `to*` names, truncating conversions use `trunc*`, and
+raw amount/factor reinterpretation uses `as*`:
+
+```solidity
+Wad exact = Ray.wrap(2e27).toWad();
+Wad truncated = Ray.wrap(2e27 + 1).truncWad();
+WadFactor factor = Wad.wrap(1e18).asWadFactor();
+Wad amount = factor.asWad();
+```
+
 ## Signed Deltas
 
 The core API is unsigned. Vat-style signed changes are exposed through the
@@ -108,6 +125,10 @@ Typed Math uses three explicit rounding families:
 
 For this unsigned-only API, `Down` is equivalent to floor/truncation toward
 zero, and `Up` is equivalent to ceil/toward positive infinity.
+
+`wdivDownMod` and `rdivDownMod` return raw `uint256` residues of the scaled
+numerator. They pair with `wdivDown`, `rdivDown`, or `/`, not with half-up
+`wdiv` or `rdiv`, and the residue is not a normalized fixed-point value.
 
 ## Documentation
 

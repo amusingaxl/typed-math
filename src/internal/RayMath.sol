@@ -30,7 +30,7 @@ library RayMath {
         return Ray.wrap(TypedMathCore.divDown(Ray.unwrap(x) * RAY, Ray.unwrap(y)));
     }
 
-    function rdivMod(Ray x, Ray y) internal pure returns (uint256) {
+    function rdivDownMod(Ray x, Ray y) internal pure returns (uint256) {
         return TypedMathCore.divMod(Ray.unwrap(x) * RAY, Ray.unwrap(y));
     }
 
@@ -88,4 +88,3 @@ library RayMath {
         return Ray.unwrap(x) >= Ray.unwrap(y);
     }
 }
-

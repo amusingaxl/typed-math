@@ -84,7 +84,7 @@ contract TypedMathUnsignedTest is Test {
         Wad y = Wad.wrap(2e18);
 
         WadFactor q = x.wdivDown(y);
-        uint256 r = x.wdivMod(y);
+        uint256 r = x.wdivDownMod(y);
         uint256 n = Wad.unwrap(x) * 1e18;
 
         assertEq(WadFactor.unwrap(q), n / Wad.unwrap(y), "wad quotient");
@@ -93,12 +93,12 @@ contract TypedMathUnsignedTest is Test {
         assertLt(r, Wad.unwrap(y), "wad remainder bound");
     }
 
-    function testWadFactorWdivModReconstructsScaledNumerator() public pure {
+    function testWadFactorWdivDownModReconstructsScaledNumerator() public pure {
         WadFactor x = WadFactor.wrap(5);
         WadFactor y = WadFactor.wrap(2e18);
 
         WadFactor q = x.wdivDown(y);
-        uint256 r = x.wdivMod(y);
+        uint256 r = x.wdivDownMod(y);
         uint256 n = WadFactor.unwrap(x) * 1e18;
 
         assertEq(WadFactor.unwrap(q), n / WadFactor.unwrap(y), "factor quotient");
@@ -107,18 +107,40 @@ contract TypedMathUnsignedTest is Test {
         assertLt(r, WadFactor.unwrap(y), "factor remainder bound");
     }
 
-    function testRdivModReconstructsScaledNumerator() public pure {
+    function testRdivDownModReconstructsScaledNumerator() public pure {
         Ray x = Ray.wrap(5);
         Ray y = Ray.wrap(2e27);
 
         Ray q = x.rdivDown(y);
-        uint256 r = x.rdivMod(y);
+        uint256 r = x.rdivDownMod(y);
         uint256 n = Ray.unwrap(x) * 1e27;
 
         assertEq(Ray.unwrap(q), n / Ray.unwrap(y), "ray quotient");
         assertEq(r, n % Ray.unwrap(y), "ray remainder");
         assertEq(n, Ray.unwrap(y) * Ray.unwrap(q) + r, "ray reconstruction");
         assertLt(r, Ray.unwrap(y), "ray remainder bound");
+    }
+
+    function testWdivDownModDoesNotPairWithHalfUpWdivAtRoundingBoundary() public pure {
+        Wad x = Wad.wrap(1);
+        Wad y = Wad.wrap(2e18);
+        uint256 n = Wad.unwrap(x) * 1e18;
+
+        WadFactor qHalfUp = x.wdiv(y);
+        uint256 rDown = x.wdivDownMod(y);
+
+        assertNotEq(n, Wad.unwrap(y) * WadFactor.unwrap(qHalfUp) + rDown, "half-up wad reconstruction");
+    }
+
+    function testRdivDownModDoesNotPairWithHalfUpRdivAtRoundingBoundary() public pure {
+        Ray x = Ray.wrap(1);
+        Ray y = Ray.wrap(2e27);
+        uint256 n = Ray.unwrap(x) * 1e27;
+
+        Ray qHalfUp = x.rdiv(y);
+        uint256 rDown = x.rdivDownMod(y);
+
+        assertNotEq(n, Ray.unwrap(y) * Ray.unwrap(qHalfUp) + rDown, "half-up ray reconstruction");
     }
 
     function testWadMulRayReturnsRadByRawMultiplication() public pure {

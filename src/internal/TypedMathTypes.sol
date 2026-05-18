@@ -42,7 +42,7 @@ import {WadMath} from "./WadMath.sol";
 /// and `rdiv` use the same half-up formulas as DS-Math.
 /// @custom:typed-math-extension `Rad`, cross-unit helpers, down-rounding
 /// operators and `*Down` helpers, unsigned `wdivUp`, `rdivUp`, and cross-unit
-/// `divUp` helpers, `*Mod` helpers, same-unit `min`/`max`, `WadFactor`,
+/// `divUp` helpers, `*DownMod` helpers, same-unit `min`/`max`, `WadFactor`,
 /// member-style helpers, and conversion helpers are Typed Math extensions and
 /// should not be treated as DS-Math behavior by implication.
 /// @custom:overflow Solidity checked arithmetic is used throughout. Overflow and

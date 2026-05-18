@@ -26,12 +26,15 @@ use `wdiv`, and amount scaling uses `WadFactor`.
 | `wdiv(Wad)` | `WadFactor` | `(x * WAD + y / 2) / y` | half up |
 | `wdivDown(Wad)` | `WadFactor` | `(x * WAD) / y` | down |
 | `wdivUp(Wad)` | `WadFactor` | `ceil((x * WAD) / y)` | up |
-| `wdivMod(Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
+| `wdivDownMod(Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
 | `wdiv(WadFactor)` | `Wad` | `(x * WAD + factor / 2) / factor` | half up |
 | `wdivDown(WadFactor)` | `Wad` | `(x * WAD) / factor` | down |
 | `wdivUp(WadFactor)` | `Wad` | `ceil((x * WAD) / factor)` | up |
 | `min(Wad)` | `Wad` | lower raw value | exact |
 | `max(Wad)` | `Wad` | higher raw value | exact |
+
+`wdivDownMod(Wad)` pairs with `wdivDown(Wad)`, not half-up `wdiv(Wad)`, and
+returns a raw `uint256` residue.
 
 Every helper is available as `TypedMath.helper(...)` and as a member where the
 first argument is a `Wad`.
@@ -43,7 +46,10 @@ first argument is a `Wad`.
 | `mul(Ray)` | `Rad` | `wad * ray` |
 | `toRay()` | `Ray` | `wad * 10**9` |
 | `toRad()` | `Rad` | `wad * 10**27` |
-| `toWadFactor()` | `WadFactor` | raw-preserving semantic cast |
+| `asWadFactor()` | `WadFactor` | raw-preserving semantic cast |
+
+`asWadFactor()` reinterprets the raw wad amount as a wad-scale factor without
+rescaling. It is not a unit conversion.
 
 Examples:
 

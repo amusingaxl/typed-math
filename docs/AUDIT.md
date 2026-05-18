@@ -17,7 +17,7 @@ factor/ray multiplication and division helpers:
 
 Everything else is a Typed Math extension: operators, `Wad`, `Rad`,
 amount-by-factor helpers, wad quantity-ratio helpers, cross-unit helpers,
-unsigned `*Down`, `*Mod`, `wdivUp` / `rdivUp` / `divUp` helpers, same-unit
+unsigned `*Down`, `*DownMod`, `wdivUp` / `rdivUp` / `divUp` helpers, same-unit
 `min`/`max` helpers, conversion helpers, global member syntax, and the separate
 signed delta facade.
 
@@ -52,23 +52,45 @@ by a signed delta.
 Same-scale `WadFactor` and `Ray` operators intentionally truncate toward zero
 when a fixed-point rescale divides an intermediate value. This aligns operator
 behavior with Solidity integer division and keeps quotient/remainder
-reconstruction explicit for `wdivMod(Wad, Wad)`,
-`wdivMod(WadFactor, WadFactor)`, and `rdivMod(Ray, Ray)`:
+reconstruction explicit for `wdivDownMod(Wad, Wad)`,
+`wdivDownMod(WadFactor, WadFactor)`, and `rdivDownMod(Ray, Ray)`:
 
 For this unsigned-only API, public `Down` helpers are floor/truncation-toward-zero
 helpers, and public `Up` helpers are ceil/toward-positive-infinity helpers.
 
 ```text
 N = x * SCALE
-q = divDown(x, y)
-r = divMod(x, y)
+q = wdivDown(x, y) or rdivDown(x, y)
+r = wdivDownMod(x, y) or rdivDownMod(x, y)
 N == y * q + r
 r < y
 ```
 
 Named `wmul`, `wdiv`, `rmul`, and `rdiv` preserve DS-Math half-up behavior. The
 `%` operator is not overloaded because the remainder is a raw `uint256` residue,
-not a normalized `WadFactor` or `Ray`.
+not a normalized `WadFactor` or `Ray`. `wdivDownMod` and `rdivDownMod` must not
+be paired with half-up `wdiv` or `rdiv` quotients.
+
+## Semantic Cast Decision
+
+Raw-preserving amount/factor reinterpretation uses `asWad(WadFactor)` and
+`asWadFactor(Wad)`. These helpers intentionally do not use `to*` names because
+they are not conversions and do not rescale. Audit review should treat any
+`as*` call as a deliberate dimensional reinterpretation across the `Wad` /
+`WadFactor` boundary.
+
+## Wad Division Overload Decision
+
+`wdiv(Wad, Wad)` and `wdiv(Wad, WadFactor)` are intentionally retained as
+overloads. They do not create hidden numeric divergence: when the denominator
+raw values are equal, both compute the same wad-scale quotient. The difference
+is dimensional intent and return type. `Wad / Wad` forms a `WadFactor` ratio;
+`Wad / WadFactor` divides an amount by a factor and returns `Wad`.
+
+The audit mitigation is therefore not to remove these overloads, but to remove
+misleading raw `to*` casts and document the overload semantics clearly. Economic
+formulas should use explicit intermediate variables when the ratio-vs-amount
+distinction is material to review.
 
 ## Required Local Checks
 
@@ -126,7 +148,7 @@ underflow, division-by-zero, conversion overflow, precision loss, and exact
 rounding boundaries.
 
 Halmos includes deterministic quotient/remainder reconstruction checks for
-`wdivMod` and `rdivMod`. Arbitrary denominator coverage for the same invariant
+`wdivDownMod` and `rdivDownMod`. Arbitrary denominator coverage for the same invariant
 is handled by Forge fuzzing and the Python BigInt oracle; symbolic modulo with
 large decimal scales and symbolic denominators is intentionally avoided because
 it causes solver timeouts without improving the precision of the stated

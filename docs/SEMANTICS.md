@@ -63,6 +63,11 @@ Same scale does not imply same dimension. `Wad` represents an amount, while
 `WadFactor` represents a multiplier such as a fee, penalty, percentage, auction
 parameter, or ratio.
 
+`wdiv(Wad, Wad)` and `wdiv(Wad, WadFactor)` intentionally share the `wdiv`
+name. With equal raw denominator values they compute the same numeric quotient;
+the return type captures the semantic difference. `Wad / Wad` forms a
+`WadFactor` ratio, while `Wad / WadFactor` preserves the `Wad` amount dimension.
+
 Delta types are not full signed balances. They model Vat-style signed changes
 applied to unsigned state and are exposed through `src/TypedMathDelta.sol`.
 
@@ -99,7 +104,7 @@ helpers:
 | `rdiv(Ray, Ray)` | `(x * RAY + y / 2) / y` |
 
 Amount-by-factor helpers, `Wad` quantity ratios, `Rad`, cross-unit helpers,
-operators, `*Down`, `*Up`, `*Mod`, conversions, `min`, `max`, and global member
+operators, `*Down`, `*Up`, `*DownMod`, conversions, `min`, `max`, and global member
 syntax are Typed Math extensions.
 
 The signed delta facade is also a Typed Math extension. It is not inherited
@@ -147,7 +152,7 @@ Typed Math uses explicit names for rounding behavior:
 | `wmul`, `wdiv`, `rmul`, `rdiv` | half up, matching DS-Math formula shape |
 | `wmulDown`, `wdivDown`, `rmulDown`, `rdivDown` | floor/truncation toward zero |
 | `wdivUp`, `rdivUp`, `divUp` | ceil/toward positive infinity |
-| `wdivMod`, `rdivMod` | raw remainder of the scaled numerator |
+| `wdivDownMod`, `rdivDownMod` | raw remainder of the scaled numerator |
 
 For this unsigned-only API, `Down` is equivalent to floor/truncation toward
 zero, and `Up` is equivalent to ceil/toward positive infinity.
@@ -155,17 +160,20 @@ zero, and `Up` is equivalent to ceil/toward positive infinity.
 The `%` operator is intentionally not overloaded. Solidity would require a
 typed `WadFactor` or `Ray` return value, but the fixed-point division remainder
 is a raw residue of the scaled numerator, not a normalized fixed-point value.
-Use `wdivMod` or `rdivMod`.
+Use `wdivDownMod` or `rdivDownMod`.
 
 For down division plus mod:
 
 ```text
 N = x * SCALE
-q = divDown(x, y)
-r = divMod(x, y)
+q = wdivDown(x, y) or rdivDown(x, y)
+r = wdivDownMod(x, y) or rdivDownMod(x, y)
 N == y * q + r
 r < y
 ```
+
+The raw remainder does not pair with half-up `wdiv` or `rdiv` quotients. It is
+a denominator-space `uint256` residue, not a normalized fixed-point value.
 
 ## Conversions
 
@@ -196,6 +204,10 @@ Exact narrowing conversions divide by the scale difference and revert with
 | `Rad -> Wad` | `rad % 10**27 == 0` | `rad / 10**27` |
 
 Intentional lossy conversions use `truncWad` and `truncRay`.
+
+`asWad(WadFactor)` and `asWadFactor(Wad)` are raw-preserving semantic casts.
+They do not rescale and are intentionally not named `to*`, so amount/factor
+reinterpretation is distinct from real unit conversion.
 
 ## Errors
 

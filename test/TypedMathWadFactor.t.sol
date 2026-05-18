@@ -16,10 +16,10 @@ contract TypedMathWadFactorTest is Test {
 
     function testWadFactorSemanticCastsPreserveRawValue() public pure {
         Wad wad = Wad.wrap(1.25e18);
-        WadFactor factor = TypedMath.toWadFactor(wad);
+        WadFactor factor = TypedMath.asWadFactor(wad);
 
         assertEq(WadFactor.unwrap(factor), Wad.unwrap(wad), "wad to factor raw");
-        assertEq(Wad.unwrap(TypedMath.toWad(factor)), WadFactor.unwrap(factor), "factor to wad raw");
+        assertEq(Wad.unwrap(TypedMath.asWad(factor)), WadFactor.unwrap(factor), "factor to wad raw");
     }
 
     function testWadFactorFractionRejectsZeroDenominator() public {

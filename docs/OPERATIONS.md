@@ -62,9 +62,11 @@ cross-unit result.
 
 ## Division
 
-`wdivMod` and `rdivMod` return the raw remainder of the scaled numerator. They
+`wdivDownMod` and `rdivDownMod` return the raw remainder of the scaled
+numerator. They are named after the down-rounded quotient they pair with and
 are provided as named helpers instead of `%` because the remainder is not a
-normalized fixed-point value.
+normalized fixed-point value. Do not wrap these residues as `Wad`,
+`WadFactor`, or `Ray`.
 
 | Helper | Member form | Result | Semantics | Rounding |
 | --- | --- | --- | --- | --- |
@@ -78,25 +80,36 @@ normalized fixed-point value.
 | `wdivDown(Wad, Wad)` | `wad.wdivDown(Wad)` | `WadFactor` | `(x * WAD) / y` | down |
 | `wdivDown(Wad, WadFactor)` | `wad.wdivDown(WadFactor)` | `Wad` | `(x * WAD) / factor` | down |
 | `wdivDown(WadFactor, WadFactor)` | `factor.wdivDown(WadFactor)` | `WadFactor` | `(x * WAD) / y` | down |
-| `wdivMod(Wad, Wad)` | `wad.wdivMod(Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
-| `wdivMod(WadFactor, WadFactor)` | `factor.wdivMod(WadFactor)` | `uint256` | `(x * WAD) % y` | raw remainder |
+| `wdivDownMod(Wad, Wad)` | `wad.wdivDownMod(Wad)` | `uint256` | `(x * WAD) % y` | raw remainder |
+| `wdivDownMod(WadFactor, WadFactor)` | `factor.wdivDownMod(WadFactor)` | `uint256` | `(x * WAD) % y` | raw remainder |
 | `wdivUp(Wad, Wad)` | `wad.wdivUp(Wad)` | `WadFactor` | `ceil((x * WAD) / y)` | up |
 | `wdivUp(Wad, WadFactor)` | `wad.wdivUp(WadFactor)` | `Wad` | `ceil((x * WAD) / factor)` | up |
 | `wdivUp(WadFactor, WadFactor)` | `factor.wdivUp(WadFactor)` | `WadFactor` | `ceil((x * WAD) / y)` | up |
 | `rdiv(Ray, Ray)` | `ray.rdiv(Ray)` | `Ray` | `(x * RAY + y / 2) / y` | half up |
 | `rdivDown(Ray, Ray)` | `ray.rdivDown(Ray)` | `Ray` | `(x * RAY) / y` | down |
-| `rdivMod(Ray, Ray)` | `ray.rdivMod(Ray)` | `uint256` | `(x * RAY) % y` | raw remainder |
+| `rdivDownMod(Ray, Ray)` | `ray.rdivDownMod(Ray)` | `uint256` | `(x * RAY) % y` | raw remainder |
 | `rdivUp(Ray, Ray)` | `ray.rdivUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` | up |
+
+`wdiv(Wad, Wad)` forms a quantity ratio and returns `WadFactor`.
+`wdiv(Wad, WadFactor)` divides a quantity by a factor and returns `Wad`.
+For equal raw denominator values, both overloads compute the same numeric
+quotient. The overloads are kept because the type difference records different
+business semantics: ratio formation versus amount divided by a factor. Use
+explicit intermediate variables in economic formulas when those dimensions
+matter.
 
 For down division plus mod:
 
 ```text
 N = x * SCALE
-q = divDown(x, y)
-r = divMod(x, y)
+q = wdivDown(x, y) or rdivDown(x, y)
+r = wdivDownMod(x, y) or rdivDownMod(x, y)
 N == y * q + r
 r < y
 ```
+
+The reconstruction identity does not apply to half-up `wdiv` or `rdiv`
+quotients at rounding boundaries.
 
 ## Conversions And Constructors
 
@@ -109,7 +122,7 @@ divisible by the scale difference.
 | `toWad(uint256)` | n/a | `Wad` | `x * WAD` | checked |
 | `toWad(Ray)` | `ray.toWad()` | `Wad` | `ray / 10**9` | exact narrowing |
 | `toWad(Rad)` | `rad.toWad()` | `Wad` | `rad / 10**27` | exact narrowing |
-| `toWad(WadFactor)` | `factor.toWad()` | `Wad` | raw-preserving semantic cast | exact |
+| `asWad(WadFactor)` | `factor.asWad()` | `Wad` | raw-preserving semantic cast | exact |
 | `toRay(uint256)` | n/a | `Ray` | `x * RAY` | checked |
 | `toRay(Wad)` | `wad.toRay()` | `Ray` | `wad * 10**9` | checked widening |
 | `toRay(Rad)` | `rad.toRay()` | `Ray` | `rad / 10**18` | exact narrowing |
@@ -121,12 +134,16 @@ divisible by the scale difference.
 | `truncRay(Rad)` | `rad.truncRay()` | `Ray` | `rad / 10**18` | down |
 | `toWadFactor(uint256)` | n/a | `WadFactor` | `x * WAD`; `1` means 100% | checked |
 | `toWadFactor(uint256, uint256)` | n/a | `WadFactor` | `(num * WAD + den / 2) / den` | half up |
-| `toWadFactor(Wad)` | `wad.toWadFactor()` | `WadFactor` | raw-preserving semantic cast | exact |
+| `asWadFactor(Wad)` | `wad.asWadFactor()` | `WadFactor` | raw-preserving semantic cast | exact |
 | `pctToWadFactor(uint256)` | n/a | `WadFactor` | `toWadFactor(pct, 100)` | half up |
 | `bpsToWadFactor(uint256)` | n/a | `WadFactor` | `toWadFactor(bps, 100_00)` | half up |
 
 When writing raw basis points, use two-decimal notation: `100_00` means 100%,
 `1_00` means 1%, and `50` means 0.50%.
+
+`asWad` and `asWadFactor` are raw-preserving semantic casts, not scale
+conversions. They are intentionally named `as*` so call sites are visibly
+reinterpreting a wad-scale raw value across the amount/factor dimension.
 
 ## Comparators
 

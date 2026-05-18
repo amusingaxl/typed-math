@@ -169,16 +169,18 @@ library TypedMath {
         return WadFactorMath.wdivDown(x, y);
     }
 
-    /// @notice Returns the raw remainder of down-rounding wad quantity division.
-    /// @dev Equivalent to `(x * WAD) % y`.
-    function wdivMod(Wad x, Wad y) internal pure returns (uint256) {
-        return WadMath.wdivMod(x, y);
+    /// @notice Returns the raw remainder paired with down-rounding wad quantity division.
+    /// @dev Equivalent to `(x * WAD) % y`. Pairs with `wdivDown`, not half-up `wdiv`.
+    /// Do not wrap the returned residue as `Wad` or `WadFactor`.
+    function wdivDownMod(Wad x, Wad y) internal pure returns (uint256) {
+        return WadMath.wdivDownMod(x, y);
     }
 
-    /// @notice Returns the raw remainder of down-rounding wad factor division.
-    /// @dev Equivalent to `(x * WAD) % y`.
-    function wdivMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
-        return WadFactorMath.wdivMod(x, y);
+    /// @notice Returns the raw remainder paired with down-rounding wad factor division.
+    /// @dev Equivalent to `(x * WAD) % y`. Pairs with `wdivDown` or `/`, not half-up `wdiv`.
+    /// Do not wrap the returned residue as `Wad` or `WadFactor`.
+    function wdivDownMod(WadFactor x, WadFactor y) internal pure returns (uint256) {
+        return WadFactorMath.wdivDownMod(x, y);
     }
 
     /// @notice Divides one ray value by another using MakerDAO rdiv half-up rounding.
@@ -193,10 +195,11 @@ library TypedMath {
         return RayMath.rdivDown(x, y);
     }
 
-    /// @notice Returns the raw remainder of down-rounding ray division.
-    /// @dev Equivalent to `(x * RAY) % y`.
-    function rdivMod(Ray x, Ray y) internal pure returns (uint256) {
-        return RayMath.rdivMod(x, y);
+    /// @notice Returns the raw remainder paired with down-rounding ray division.
+    /// @dev Equivalent to `(x * RAY) % y`. Pairs with `rdivDown` or `/`, not half-up `rdiv`.
+    /// Do not wrap the returned residue as `Ray`.
+    function rdivDownMod(Ray x, Ray y) internal pure returns (uint256) {
+        return RayMath.rdivDownMod(x, y);
     }
 
     /// @notice Divides a rad by a ray and returns a wad, rounding up toward positive infinity.
@@ -250,9 +253,10 @@ library TypedMath {
         return WadMath.toWad(x);
     }
 
-    /// @notice Explicitly treats a wad factor as a wad quantity without rescaling.
-    function toWad(WadFactor x) internal pure returns (Wad) {
-        return WadMath.toWad(x);
+    /// @notice Explicitly reinterprets a wad factor as a wad quantity without rescaling.
+    /// @dev Raw-preserving semantic cast, not a unit conversion.
+    function asWad(WadFactor x) internal pure returns (Wad) {
+        return WadMath.asWad(x);
     }
 
     /// @notice Converts an unscaled unsigned integer to ray by multiplying by 10**27.
@@ -313,9 +317,10 @@ library TypedMath {
         return WadFactorMath.toWadFactor(numerator, denominator);
     }
 
-    /// @notice Explicitly treats a wad quantity as a wad factor without rescaling.
-    function toWadFactor(Wad x) internal pure returns (WadFactor) {
-        return WadFactorMath.toWadFactor(x);
+    /// @notice Explicitly reinterprets a wad quantity as a wad factor without rescaling.
+    /// @dev Raw-preserving semantic cast, not a unit conversion.
+    function asWadFactor(Wad x) internal pure returns (WadFactor) {
+        return WadFactorMath.asWadFactor(x);
     }
 
     /// @notice Converts a whole percentage to a wad factor.

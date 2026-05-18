@@ -46,7 +46,7 @@ contract TypedMathFuzzTest is Test {
         uint256 expectedDiv = (dividend * WAD + denominator / 2) / denominator;
         uint256 scaledDividend = dividend * WAD;
         uint256 expectedDivDown = scaledDividend / denominator;
-        uint256 expectedDivMod = scaledDividend % denominator;
+        uint256 expectedDivDownMod = scaledDividend % denominator;
         assertEq(WadFactor.unwrap(dividendFactor / denominatorFactor), expectedDivDown, "operator factor div down");
         assertEq(WadFactor.unwrap(dividendFactor.wdiv(denominatorFactor)), expectedDiv, "member factor wdiv");
         assertEq(WadFactor.unwrap(TypedMath.wdiv(dividendFactor, denominatorFactor)), expectedDiv, "typed factor wdiv");
@@ -58,10 +58,10 @@ contract TypedMathFuzzTest is Test {
             expectedDivDown,
             "typed factor wdiv down"
         );
-        assertEq(dividendFactor.wdivMod(denominatorFactor), expectedDivMod, "member factor wdiv mod");
-        assertEq(TypedMath.wdivMod(dividendFactor, denominatorFactor), expectedDivMod, "typed factor wdiv mod");
-        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivMod, "factor div reconstruction");
-        assertLt(expectedDivMod, denominator, "factor div remainder bound");
+        assertEq(dividendFactor.wdivDownMod(denominatorFactor), expectedDivDownMod, "member factor wdown mod");
+        assertEq(TypedMath.wdivDownMod(dividendFactor, denominatorFactor), expectedDivDownMod, "typed factor wdown mod");
+        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivDownMod, "factor div reconstruction");
+        assertLt(expectedDivDownMod, denominator, "factor div remainder bound");
 
         uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / WAD);
         uint256 expectedDivUp = _ceilDiv(divUpDividend * WAD, denominator);
@@ -83,7 +83,7 @@ contract TypedMathFuzzTest is Test {
         uint256 expectedDiv = (dividend * WAD + denominator / 2) / denominator;
         uint256 scaledDividend = dividend * WAD;
         uint256 expectedDivDown = scaledDividend / denominator;
-        uint256 expectedDivMod = scaledDividend % denominator;
+        uint256 expectedDivDownMod = scaledDividend % denominator;
 
         assertEq(WadFactor.unwrap(Wad.wrap(dividend).wdiv(Wad.wrap(denominator))), expectedDiv, "member wad ratio");
         assertEq(
@@ -99,10 +99,12 @@ contract TypedMathFuzzTest is Test {
             expectedDivDown,
             "typed wad ratio down"
         );
-        assertEq(Wad.wrap(dividend).wdivMod(Wad.wrap(denominator)), expectedDivMod, "member wad ratio mod");
-        assertEq(TypedMath.wdivMod(Wad.wrap(dividend), Wad.wrap(denominator)), expectedDivMod, "typed wad ratio mod");
-        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivMod, "wad ratio reconstruction");
-        assertLt(expectedDivMod, denominator, "wad ratio remainder bound");
+        assertEq(Wad.wrap(dividend).wdivDownMod(Wad.wrap(denominator)), expectedDivDownMod, "member wad ratio mod");
+        assertEq(
+            TypedMath.wdivDownMod(Wad.wrap(dividend), Wad.wrap(denominator)), expectedDivDownMod, "typed wad ratio mod"
+        );
+        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivDownMod, "wad ratio reconstruction");
+        assertLt(expectedDivDownMod, denominator, "wad ratio remainder bound");
 
         uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / WAD);
         uint256 expectedDivUp = _ceilDiv(divUpDividend * WAD, denominator);
@@ -146,16 +148,16 @@ contract TypedMathFuzzTest is Test {
         uint256 expectedDiv = (dividend * RAY + denominator / 2) / denominator;
         uint256 scaledDividend = dividend * RAY;
         uint256 expectedDivDown = scaledDividend / denominator;
-        uint256 expectedDivMod = scaledDividend % denominator;
+        uint256 expectedDivDownMod = scaledDividend % denominator;
         assertEq(Ray.unwrap(dividendRay / denominatorRay), expectedDivDown, "operator ray div down");
         assertEq(Ray.unwrap(dividendRay.rdiv(denominatorRay)), expectedDiv, "member ray rdiv");
         assertEq(Ray.unwrap(TypedMath.rdiv(dividendRay, denominatorRay)), expectedDiv, "typed ray rdiv");
         assertEq(Ray.unwrap(dividendRay.rdivDown(denominatorRay)), expectedDivDown, "member ray rdiv down");
         assertEq(Ray.unwrap(TypedMath.rdivDown(dividendRay, denominatorRay)), expectedDivDown, "typed ray rdiv down");
-        assertEq(dividendRay.rdivMod(denominatorRay), expectedDivMod, "member ray rdiv mod");
-        assertEq(TypedMath.rdivMod(dividendRay, denominatorRay), expectedDivMod, "typed ray rdiv mod");
-        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivMod, "ray div reconstruction");
-        assertLt(expectedDivMod, denominator, "ray div remainder bound");
+        assertEq(dividendRay.rdivDownMod(denominatorRay), expectedDivDownMod, "member ray rdown mod");
+        assertEq(TypedMath.rdivDownMod(dividendRay, denominatorRay), expectedDivDownMod, "typed ray rdown mod");
+        assertEq(scaledDividend, denominator * expectedDivDown + expectedDivDownMod, "ray div reconstruction");
+        assertLt(expectedDivDownMod, denominator, "ray div remainder bound");
 
         uint256 divUpDividend = bound(xRaw, 0, type(uint256).max / RAY);
         uint256 expectedDivUp = _ceilDiv(divUpDividend * RAY, denominator);
@@ -389,7 +391,7 @@ contract TypedMathFuzzTest is Test {
         this.wdivDownWadByZero(Wad.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
-        this.wdivModWadByZero(Wad.wrap(1));
+        this.wdivDownModWadByZero(Wad.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
         this.wdivDownWadFactorByZero(Wad.wrap(1));
@@ -398,13 +400,13 @@ contract TypedMathFuzzTest is Test {
         this.wdivDownFactorByZero(WadFactor.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
-        this.wdivModFactorByZero(WadFactor.wrap(1));
+        this.wdivDownModFactorByZero(WadFactor.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
         this.rdivDownRayByZero(Ray.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
-        this.rdivModRayByZero(Ray.wrap(1));
+        this.rdivDownModRayByZero(Ray.wrap(1));
 
         vm.expectRevert(DivisionByZero.selector);
         this.rdivRayByZero(Ray.wrap(1));
@@ -448,8 +450,8 @@ contract TypedMathFuzzTest is Test {
         return x.wdivDown(Wad.wrap(0));
     }
 
-    function wdivModWadByZero(Wad x) external pure returns (uint256) {
-        return x.wdivMod(Wad.wrap(0));
+    function wdivDownModWadByZero(Wad x) external pure returns (uint256) {
+        return x.wdivDownMod(Wad.wrap(0));
     }
 
     function wdivDownWadFactorByZero(Wad x) external pure returns (Wad) {
@@ -460,16 +462,16 @@ contract TypedMathFuzzTest is Test {
         return x.wdivDown(WadFactor.wrap(0));
     }
 
-    function wdivModFactorByZero(WadFactor x) external pure returns (uint256) {
-        return x.wdivMod(WadFactor.wrap(0));
+    function wdivDownModFactorByZero(WadFactor x) external pure returns (uint256) {
+        return x.wdivDownMod(WadFactor.wrap(0));
     }
 
     function rdivDownRayByZero(Ray x) external pure returns (Ray) {
         return x / Ray.wrap(0);
     }
 
-    function rdivModRayByZero(Ray x) external pure returns (uint256) {
-        return x.rdivMod(Ray.wrap(0));
+    function rdivDownModRayByZero(Ray x) external pure returns (uint256) {
+        return x.rdivDownMod(Ray.wrap(0));
     }
 
     function rdivRayByZero(Ray x) external pure returns (Ray) {

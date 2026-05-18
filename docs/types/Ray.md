@@ -27,9 +27,12 @@ for DS-Math half-up rounding.
 | `rdiv(Ray)` | `Ray` | `(x * RAY + y / 2) / y` | half up |
 | `rdivDown(Ray)` | `Ray` | `(x * RAY) / y` | down |
 | `rdivUp(Ray)` | `Ray` | `ceil((x * RAY) / y)` | up |
-| `rdivMod(Ray)` | `uint256` | `(x * RAY) % y` | raw remainder |
+| `rdivDownMod(Ray)` | `uint256` | `(x * RAY) % y` | raw remainder |
 | `min(Ray)` | `Ray` | lower raw value | exact |
 | `max(Ray)` | `Ray` | higher raw value | exact |
+
+`rdivDownMod(Ray)` pairs with `rdivDown(Ray)` or `/`, not half-up
+`rdiv(Ray)`, and returns a raw `uint256` residue.
 
 ## Cross-Type Helpers On Ray
 
